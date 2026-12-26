@@ -1,0 +1,34 @@
+from fastapi import APIRouter, Depends, Request
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.api.dependencies.auth import require_token
+from app.api.dependencies.database import get_db
+from app.repositories.settings import SettingsRepository
+from app.schemas.settings import HealthResponse, SettingsPatch, SettingsResponse
+from app.services.settings import SettingsService
+
+router = APIRouter(prefix="/api", dependencies=[Depends(require_token)], tags=["System"])
+
+
+def service(request: Request, db: Session = Depends(get_db)) -> SettingsService:
+    return SettingsService(request.app.state.config, SettingsRepository(db), request.app.state.active_jobs)
+
+
+@router.get("/health", response_model=HealthResponse)
+def health(request: Request, db: Session = Depends(get_db), settings: SettingsService = Depends(service)):
+    db.execute(text("SELECT 1"))
+    config = request.app.state.config
+    timeout, _ = settings.effective("request_timeout", settings.repository.get_all())
+    return HealthResponse(name=config.app_name, version=config.app_version,
+                          llm_key_configured=bool(config.llm_api_key.get_secret_value().strip()), request_timeout=timeout)
+
+
+@router.get("/settings", response_model=SettingsResponse)
+def read_settings(settings: SettingsService = Depends(service)):
+    return settings.read()
+
+
+@router.patch("/settings", response_model=SettingsResponse)
+def update_settings(patch: SettingsPatch, settings: SettingsService = Depends(service)):
+    return settings.patch(patch)
