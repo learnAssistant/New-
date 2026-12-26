@@ -1,3 +1,104 @@
-# Lumi
+# Lumi — Local Desktop Assistant
 
-Local desktop assistant · Python and React.
+A local-only personal assistant with a Python FastAPI backend, SQLite persistence, and a React 19.3.1 / strict TypeScript interface.
+
+## M1: app foundation and connection
+
+- Connect with local backend address and API token (memory-only, not stored in Redux or browser storage).
+- Central RTK Query API with loopback-origin validation, bearer authentication, timeout, cancellation, and friendly errors.
+- Responsive design-token-based shell, grouped navigation, status menu, five-second health polling, and three problem banners.
+- Runtime settings with server validation, SQLite persistence, source, restart status, and read-only environment overrides.
+- Optional light/dark/system appearance, local Inter fonts, keyboard navigation.
+- Automated tests without a live LLM or external network.
+
+Only connection and settings are functional in M1. Other navigation entries are labelled as future milestones; no fabricated tasks, usage, or chat data.
+
+## Prerequisites
+
+- Python **3.12.10** (project target; use a Python 3.12 patch on the development environment).
+- Node.js **22.12+** (Node 22 LTS recommended), npm and Git.
+- No separate SQLite installation: Python includes SQLite.
+- Network needed for first dependency install, not runtime or tests.
+
+## Windows: start on any computer
+
+Open PowerShell:
+
+```powershell
+git clone https://github.com/learnAssistant/New-.git lumi
+cd lumi
+git switch feat/m1-foundation
+cd backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m app.bootstrap
+.\.venv\Scripts\python.exe -m app
+```
+
+The backend starts at **http://127.0.0.1:8000**. Bootstrap generates `backend/.env` if needed. Open that file privately and copy the API_TOKEN value (without surrounding quotes). Never share the token or commit the file.
+
+Open a second PowerShell terminal from the Lumi root:
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Open **http://localhost:5173** (do not change localhost to 127.0.0.1 for the frontend unless you also change FRONTEND_ORIGIN). Enter backend address `http://127.0.0.1:8000`, paste the token, and Connect. Settings opens. The LLM key warning is expected until LLM_API_KEY is configured; no external model requests are made in M1.
+
+If the backend port is busy, stop the other process or edit PORT in backend/.env, restart the backend, and enter the new port in Connect. If you have a different frontend origin, configure FRONTEND_ORIGIN in backend/.env and restart. Browser access is local only.
+
+### Linux or macOS
+
+```bash
+git clone https://github.com/learnAssistant/New-.git lumi
+cd lumi
+git switch feat/m1-foundation
+cd backend
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m app.bootstrap
+.venv/bin/python -m app
+```
+
+In another terminal, from the root: `cd frontend && npm ci && npm run dev`.
+
+### Updating an existing clone
+
+Ensure working tree is clean or commit/stash your own changes first:
+
+```powershell
+git fetch origin
+git switch feat/m1-foundation
+git pull --ff-only origin feat/m1-foundation
+```
+
+Never copy `.venv` or `node_modules` between computers. Install from lock files. Never commit .env or SQLite data. A fresh database is created on startup. If you intentionally need the existing database, stop the backend before separately transferring the database file.
+
+## Test and build
+
+From backend:
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m ruff check app tests
+.\.venv\Scripts\python.exe -m ruff format --check app tests
+```
+
+From frontend:
+```powershell
+npm test
+npm run lint
+npm run build
+npm run preview
+```
+
+Preview uses the same approved local frontend origin. Stop the dev server first.
+
+## Documentation
+
+- [Architecture and request lifecycle](docs/architecture.md)
+- [M1 manual testing and evaluator walkthrough](docs/m1-testing.md)
+- [API contract](docs/api-contract.md)
+
+M1 uses an initial SQLAlchemy table created at startup, not a migration chain yet. Introduce Alembic migrations before the M2 schema changes. Background jobs, briefing execution and LLM calls are not implemented yet. The configured timeout governs ordinary browser API calls; connection tests use an independent eight-second ceiling. A timeout/cancel stops waiting for the response, not an already committed server operation.
