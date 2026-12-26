@@ -36,7 +36,7 @@ export function ConnectPage() {
     try {
       await operation.unwrap()
       setToken('')
-      dispatch(connected(origin))
+      dispatch(connected({ address: origin, connectedAt: Date.now() }))
       navigate('/settings', { replace: true })
     } catch (cause) {
       clearCredentials()

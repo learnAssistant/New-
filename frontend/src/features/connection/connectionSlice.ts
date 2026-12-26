@@ -14,10 +14,10 @@ const initialState: ConnectionState = { connected: false, address: DEFAULT_ADDRE
 const slice = createSlice({
   name: 'connection', initialState,
   reducers: {
-    connected(state, action: PayloadAction<string>) {
+    connected(state, action: PayloadAction<{ address: string; connectedAt: number }> ) {
       state.connected = true
-      state.address = action.payload
-      state.lastConnected = Date.now()
+      state.address = action.payload.address
+      state.lastConnected = action.payload.connectedAt
       state.issue = null
     },
     healthReceived(state, action: PayloadAction<Health>) { state.health = action.payload; state.issue = null },

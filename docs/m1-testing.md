@@ -37,3 +37,12 @@ Start both services using README. No LLM key needed. Never display your token in
 - Why distinguish timeout from offline? Different causes and recovery advice.
 - Why show pending restart separately from value? Saved value does not necessarily equal the active runtime value.
 - Why SQLite? Local file-based database, no server installation; session per request and explicit transactions.
+
+## Verification performed
+
+- Python 3.12.16 execution environment (target specified as 3.12.10 in .python-version), Node 24.24.0 (Node 22 LTS recommended), React 19.3.1.
+- 14 backend tests passed, including token auth, secret-free logging, CORS, Host checks, settings validation/persistence/restart, environment override, SQLite settings.
+- 15 frontend tests passed, including local-origin restrictions, all M1 API calls, timeout and cancellation, token rejection, unreachable backend, and token whitespace.
+- Ruff check/format, ESLint and Vite/TypeScript production build passed.
+- Actual Chromium walkthrough: valid/invalid token, wrong port, login, restart-pending setting, validation, dark/light switching, offline/recovery, forget token; no off-origin requests or runtime JavaScript errors. Also validated production preview.
+- Remaining: a manual Windows 3.12.10 setup and full accessibility audit should be performed on the evaluation machine. No live LLM is necessary for M1.

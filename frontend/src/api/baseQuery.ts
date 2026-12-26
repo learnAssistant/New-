@@ -57,7 +57,7 @@ export const localBaseQuery: BaseQueryFn<ApiRequest, unknown, ApiError> = async 
       return failure('SERVER_ERROR', { status, requestId })
     }
     try { return { data: await response.json() } }
-    catch { return failure('INVALID_RESPONSE') }
+    catch (error) { if (controller.signal.aborted) throw error; return failure('INVALID_RESPONSE') }
   } catch {
     if (timedOut) return failure('TIMEOUT')
     if (controller.signal.aborted) return failure('CANCELLED')

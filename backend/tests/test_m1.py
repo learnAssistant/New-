@@ -143,3 +143,12 @@ def test_configured_key_not_exposed(tmp_path):
         response = client.get("/api/health", headers=HEADERS)
         assert response.json()["llm_key_configured"]
         assert "test-key-not-for-output" not in response.text
+
+
+def test_request_logs_do_not_include_secret_or_query(client, caplog):
+    with caplog.at_level("INFO", logger="lumi"):
+        response = client.get("/api/health?secret=private-query-value", headers=HEADERS)
+    assert response.status_code == 200
+    assert TOKEN not in caplog.text
+    assert "private-query-value" not in caplog.text
+    assert "/api/health" in caplog.text
