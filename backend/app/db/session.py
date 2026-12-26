@@ -19,8 +19,10 @@ def create_database(url: str) -> Engine:
         path.parent.mkdir(parents=True, exist_ok=True)
         database_url = database_url.set(database=str(path))
     engine = create_engine(
-        database_url, connect_args={"check_same_thread": False, "timeout": 5},
-        pool_pre_ping=True, **({"poolclass": StaticPool} if memory else {}),
+        database_url,
+        connect_args={"check_same_thread": False, "timeout": 5},
+        pool_pre_ping=True,
+        **({"poolclass": StaticPool} if memory else {}),
     )
 
     @event.listens_for(engine, "connect")

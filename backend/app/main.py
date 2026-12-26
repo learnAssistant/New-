@@ -1,5 +1,5 @@
-from contextlib import asynccontextmanager
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -34,14 +34,24 @@ def create_app(config: Settings | None = None) -> FastAPI:
         finally:
             engine.dispose()
 
-    application = FastAPI(title=config.app_name, version=config.app_version,
-                           lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    application = FastAPI(
+        title=config.app_name,
+        version=config.app_version,
+        lifespan=lifespan,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+    )
     application.state.config = config
     register_exception_handlers(application)
     application.include_router(router)
     application.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
     application.add_middleware(RequestContextMiddleware)
-    application.add_middleware(CORSMiddleware, allow_origins=[config.frontend_origin],
-                               allow_methods=["GET", "PATCH"], allow_headers=["Authorization", "Content-Type"],
-                               expose_headers=["X-Request-ID"])
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=[config.frontend_origin],
+        allow_methods=["GET", "PATCH"],
+        allow_headers=["Authorization", "Content-Type"],
+        expose_headers=["X-Request-ID"],
+    )
     return application

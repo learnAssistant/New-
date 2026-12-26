@@ -40,15 +40,23 @@ class RequestContextMiddleware:
 
         try:
             await self.app(scope, receive, send_with_headers)
-        except Exception:
+        except Exception:  # noqa: BLE001 - central safety boundary
             # Do not include exception contents, URLs, request bodies or credentials.
             logger.error("Unhandled failure request_id=%s", request_id)
             if response_started:
                 raise RuntimeError("Response interrupted") from None
-            response = error_response(Request(scope), "INTERNAL_ERROR", "Something went wrong. Try again.", 500)
+            response = error_response(
+                Request(scope), "INTERNAL_ERROR", "Something went wrong. Try again.", 500
+            )
             await response(scope, receive, send_with_headers)
         finally:
             # Log route template, not arbitrary user-controlled path or query string.
             route = getattr(scope.get("route"), "path", "<unmatched>")
-            logger.info("%s %s status=%s duration_ms=%.1f request_id=%s",
-                        scope["method"], route, status, (time.perf_counter() - started) * 1000, request_id)
+            logger.info(
+                "%s %s status=%s duration_ms=%.1f request_id=%s",
+                scope["method"],
+                route,
+                status,
+                (time.perf_counter() - started) * 1000,
+                request_id,
+            )

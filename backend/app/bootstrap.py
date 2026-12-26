@@ -1,4 +1,5 @@
 """Create local configuration without storing secrets in Git."""
+
 from pathlib import Path
 from secrets import token_urlsafe
 

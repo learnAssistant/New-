@@ -24,7 +24,9 @@ class Settings(BaseSettings):
     max_parallel_jobs: int | None = Field(None, ge=1, le=16)
 
     model_config = SettingsConfigDict(
-        env_file=BASE_DIR / ".env", env_file_encoding="utf-8", extra="ignore",
+        env_file=BASE_DIR / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
         hide_input_in_errors=True,
     )
 
