@@ -5,7 +5,7 @@ from starlette.exceptions import HTTPException
 
 
 def error_response(
-    request: Request, code: str, message: str, status: int, fields=None, headers=None
+    request: Request, code: str, message: str, status: int, fields=None, headers=None, details=None
 ):
     return JSONResponse(
         status_code=status,
@@ -16,6 +16,7 @@ def error_response(
                 "message": message,
                 "request_id": getattr(request.state, "request_id", None),
                 "fields": fields or {},
+                **({"details": details} if details is not None else {}),
             }
         },
     )
@@ -32,6 +33,7 @@ def register_exception_handlers(app: FastAPI):
             exc.message,
             exc.status_code,
             headers={"WWW-Authenticate": "Bearer"} if exc.status_code == 401 else None,
+            details=exc.details,
         )
 
     @app.exception_handler(RequestValidationError)
