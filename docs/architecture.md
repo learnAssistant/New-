@@ -51,3 +51,7 @@ frontend/src/
 - Pure ASGI middleware avoids response buffering so M4 streaming can use the same foundation.
 - The production page uses a local-only CSP. During Vite development only, inline React Refresh code is allowed; external scripts/assets remain prohibited.
 - Token cancellation and network timeout cannot undo a transaction already applied by the server. Save failure therefore says that the write could not be confirmed rather than asserting rollback.
+
+## M2 extension
+
+See [M2 architecture](m2-architecture.md) for the new workspace router, service/repository layers, SQLite migration chain, versioned writes, idempotency and React workspace feature. The M1 connection and settings layers remain shared.

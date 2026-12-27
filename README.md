@@ -11,7 +11,16 @@ A local-only personal assistant with a Python FastAPI backend, SQLite persistenc
 - Optional light/dark/system appearance, local Inter fonts, keyboard navigation.
 - Automated tests without a live LLM or external network.
 
-Only connection and settings are functional in M1. Other navigation entries are labelled as future milestones; no fabricated tasks, usage, or chat data.
+## M2: tasks, notes and history
+
+- Create, edit, complete, archive, trash and restore tasks; capture, pin, edit, archive, trash and restore notes.
+- Database-driven search, project/status filters, sorting and bounded pagination; windowed rows in React.
+- Note autosave, immutable version snapshots, comparison, and restoring old versions as new versions.
+- Optimistic concurrency checks with Keep mine, Take theirs and manual Combine choices.
+- Duplicate-safe writes with request keys; unsaved drafts and outstanding requests retained within the current browser tab.
+- Alembic migrations upgrade existing M1 SQLite databases without replacing settings.
+
+Connection, settings, tasks and notes are functional. Remaining navigation entries are future milestones; no fabricated live data.
 
 ## Prerequisites
 
@@ -27,7 +36,7 @@ Open PowerShell:
 ```powershell
 git clone https://github.com/learnAssistant/New-.git lumi
 cd lumi
-git switch feat/m1-foundation
+git switch main
 cd backend
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
@@ -45,7 +54,7 @@ npm ci
 npm run dev
 ```
 
-Open **http://localhost:5173** (do not change localhost to 127.0.0.1 for the frontend unless you also change FRONTEND_ORIGIN). Enter backend address `http://127.0.0.1:8000`, paste the token, and Connect. Settings opens. The LLM key warning is expected until LLM_API_KEY is configured; no external model requests are made in M1.
+Open **http://localhost:5173** (do not change localhost to 127.0.0.1 for the frontend unless you also change FRONTEND_ORIGIN). Enter backend address `http://127.0.0.1:8000`, paste the token, and Connect. Settings opens. The LLM key warning is expected until LLM_API_KEY is configured; no external model requests are made in M1 or M2.
 
 If the backend port is busy, stop the other process or edit PORT in backend/.env, restart the backend, and enter the new port in Connect. If you have a different frontend origin, configure FRONTEND_ORIGIN in backend/.env and restart. Browser access is local only.
 
@@ -54,7 +63,7 @@ If the backend port is busy, stop the other process or edit PORT in backend/.env
 ```bash
 git clone https://github.com/learnAssistant/New-.git lumi
 cd lumi
-git switch feat/m1-foundation
+git switch main
 cd backend
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
@@ -70,19 +79,29 @@ Ensure working tree is clean or commit/stash your own changes first:
 
 ```powershell
 git fetch origin
-git switch feat/m1-foundation
-git pull --ff-only origin feat/m1-foundation
+git switch main
+git pull --ff-only origin main
 ```
 
-Never copy `.venv` or `node_modules` between computers. Install from lock files. Never commit .env or SQLite data. A fresh database is created on startup. If you intentionally need the existing database, stop the backend before separately transferring the database file.
+Never copy `.venv` or `node_modules` between computers. Install from lock files. Never commit .env or SQLite data. A fresh database is created on startup if none exists. Before updating an existing installation, stop the backend and back up its SQLite database (default path: `backend/data/lumi.db`). On the next start Alembic upgrades the schema automatically. Stop the backend before transferring a SQLite database; do not copy a live database file by itself.
+
+### Optional demo data
+
+From the backend directory with the server stopped:
+
+```powershell
+.\.venv\Scripts\python.exe -m app.seed_workspace --tasks 1000 --notes 100
+```
+
+This adds clearly labelled synthetic records for demonstrating pagination and virtualization. Repeating the same command does not duplicate the records; it does not overwrite edits. A normal startup does not seed sample records.
 
 ## Test and build
 
 From backend:
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m ruff check app tests
-.\.venv\Scripts\python.exe -m ruff format --check app tests
+.\.venv\Scripts\python.exe -m ruff check app migrations tests
+.\.venv\Scripts\python.exe -m ruff format --check app migrations tests
 ```
 
 From frontend:
@@ -99,6 +118,8 @@ Preview uses the same approved local frontend origin. Stop the dev server first.
 
 - [Architecture and request lifecycle](docs/architecture.md)
 - [M1 manual testing and evaluator walkthrough](docs/m1-testing.md)
-- [API contract](docs/api-contract.md)
+- [API contract (M1)](docs/api-contract.md)
+- [M2 architecture, API and learning guide](docs/m2-architecture.md)
+- [M2 manual testing and evaluator walkthrough](docs/m2-testing.md)
 
-M1 uses an initial SQLAlchemy table created at startup, not a migration chain yet. Introduce Alembic migrations before the M2 schema changes. Background jobs, briefing execution and LLM calls are not implemented yet. The configured timeout governs ordinary browser API calls; connection tests use an independent eight-second ceiling. A timeout/cancel stops waiting for the response, not an already committed server operation.
+M2 uses an Alembic migration chain; existing unversioned M1 installations are stamped at revision 0001 before applying revision 0002. Background jobs, briefing execution and LLM calls are not implemented yet. The configured timeout governs ordinary browser API calls; connection tests use an independent eight-second ceiling. A timeout/cancel stops waiting for the response, not an already committed server operation.

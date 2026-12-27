@@ -23,11 +23,12 @@ export interface SettingsPatch {
   daily_briefing_time?: string
   max_parallel_jobs?: number
 }
-export type ApiErrorCode = 'INVALID_TOKEN' | 'OFFLINE' | 'TIMEOUT' | 'CANCELLED' | 'INVALID_ADDRESS' | 'INVALID_RESPONSE' | 'VALIDATION_ERROR' | 'SETTING_READ_ONLY' | 'SERVER_ERROR'
+export type ApiErrorCode = 'INVALID_TOKEN' | 'OFFLINE' | 'TIMEOUT' | 'CANCELLED' | 'INVALID_ADDRESS' | 'INVALID_RESPONSE' | 'VALIDATION_ERROR' | 'SETTING_READ_ONLY' | 'SERVER_ERROR' | 'VERSION_CONFLICT' | 'IDEMPOTENCY_MISMATCH' | 'NOT_FOUND' | 'RECORD_INACTIVE'
 export interface ApiError {
   code: ApiErrorCode
   message: string
   status?: number
   fields?: Record<string, string>
+  details?: unknown
   requestId?: string
 }
