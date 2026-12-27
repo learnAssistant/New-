@@ -1,4 +1,4 @@
-import type { Middleware } from '@reduxjs/toolkit'
+import { isRejectedWithValue, type Middleware } from '@reduxjs/toolkit'
 import { api } from '../../api/baseApi'
 import { setRuntimeTimeout } from '../../api/baseQuery'
 import { healthReceived, issueReceived } from '../../features/connection/connectionSlice'
@@ -14,7 +14,7 @@ export const connectionMiddleware: Middleware = store => next => action => {
   } else if (api.endpoints.updateSettings.matchFulfilled(action)) {
     const timeout = action.payload.settings.find(row => row.key === 'request_timeout')
     if (timeout && typeof timeout.value === 'number') setRuntimeTimeout(timeout.value)
-  } else if ((api.endpoints.settings.matchRejected(action) || api.endpoints.updateSettings.matchRejected(action)) && action.payload) {
+  } else if (isRejectedWithValue(action) && action.type.startsWith(api.reducerPath + '/')) {
     const error = action.payload as ApiError
     if (['OFFLINE', 'INVALID_TOKEN', 'TIMEOUT'].includes(error.code)) store.dispatch(issueReceived(error))
   }

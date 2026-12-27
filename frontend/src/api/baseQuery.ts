@@ -3,8 +3,10 @@ import type { ApiError } from './contracts'
 import { getCredentials, normalizeAddress } from './credentials'
 
 export interface ApiRequest {
-  path: '/api/health' | '/api/settings'
-  method?: 'GET' | 'PATCH'
+  path: string
+  params?: Record<string, string | number>
+  idempotencyKey?: string
+  method?: 'GET' | 'PATCH' | 'POST'
   body?: unknown
   timeoutMs?: number
 }
@@ -19,8 +21,12 @@ const messages = {
   CANCELLED: 'Request cancelled.',
   INVALID_ADDRESS: 'Only your local Lumi backend address is allowed.',
   INVALID_RESPONSE: 'This address did not return a valid Lumi API response. Check the backend and port.',
-  VALIDATION_ERROR: 'Check the highlighted settings. Nothing was saved.',
+  VALIDATION_ERROR: 'Check the highlighted values. Nothing was saved.',
   SETTING_READ_ONLY: 'One setting is controlled by the environment. Edit backend/.env and restart.',
+  VERSION_CONFLICT: 'This record changed elsewhere. Compare your changes with the saved version.',
+  IDEMPOTENCY_MISMATCH: 'This save key belongs to another operation. Review your changes.',
+  NOT_FOUND: 'This record is no longer available.',
+  RECORD_INACTIVE: 'Restore this record before editing.',
   SERVER_ERROR: 'The backend could not complete this request. Try again.',
 } as const
 
@@ -29,11 +35,12 @@ const failure = (code: ApiError['code'], extra: Partial<ApiError> = {}): { error
 
 export const localBaseQuery: BaseQueryFn<ApiRequest, unknown, ApiError> = async (args, api) => {
   const credentials = getCredentials()
-  if (!credentials || !['/api/health', '/api/settings'].includes(args.path)) return failure('INVALID_ADDRESS')
+  if (!credentials || !(/^\/api\/(?:health|settings|workspace\/(?:tasks|notes)(?:\/[1-9]\d*(?:\/state|\/versions(?:\/[1-9]\d*\/restore)?)?)?)$/.test(args.path))) return failure('INVALID_ADDRESS')
   let url: URL
   try {
     url = new URL(args.path, normalizeAddress(credentials.origin))
     if (url.origin !== credentials.origin) return failure('INVALID_ADDRESS')
+    for (const [key,value] of Object.entries(args.params ?? {})) url.searchParams.set(key, String(value))
   } catch { return failure('INVALID_ADDRESS') }
   if (api.signal.aborted) return failure('CANCELLED')
   const controller = new AbortController()
@@ -43,7 +50,7 @@ export const localBaseQuery: BaseQueryFn<ApiRequest, unknown, ApiError> = async 
   const timer = setTimeout(() => { timedOut = true; controller.abort() }, args.timeoutMs ?? runtimeTimeout)
   try {
     const response = await fetch(url, {
-      method: args.method ?? 'GET', headers: { Authorization: 'Bearer ' + credentials.token, 'Content-Type': 'application/json' },
+      method: args.method ?? 'GET', headers: { Authorization: 'Bearer ' + credentials.token, 'Content-Type': 'application/json', ...(args.idempotencyKey ? {'Idempotency-Key':args.idempotencyKey} : {}) },
       body: args.body === undefined ? undefined : JSON.stringify(args.body),
       signal: controller.signal, redirect: 'error', credentials: 'omit', cache: 'no-store',
       referrerPolicy: 'no-referrer',
@@ -53,7 +60,15 @@ export const localBaseQuery: BaseQueryFn<ApiRequest, unknown, ApiError> = async 
       const requestId = response.headers.get('X-Request-ID') ?? undefined
       if (status === 401 || status === 403) return failure('INVALID_TOKEN', { status, requestId })
       if (status === 422) return failure('VALIDATION_ERROR', { status, requestId })
-      if (status === 409) return failure('SETTING_READ_ONLY', { status, requestId })
+      if (status === 404) return failure('NOT_FOUND', { status, requestId })
+      if (status === 409) {
+        let problem: {error?: {code?: string; details?: unknown}} = {}
+        try { problem = await response.json() } catch (error) { if(controller.signal.aborted) throw error }
+        const code = problem?.error?.code
+        if(code === 'VERSION_CONFLICT') return failure(code, {status, requestId, details:problem.error?.details})
+        if(code === 'IDEMPOTENCY_MISMATCH' || code === 'RECORD_INACTIVE') return failure(code, {status,requestId})
+        return failure('SETTING_READ_ONLY', { status, requestId })
+      }
       return failure('SERVER_ERROR', { status, requestId })
     }
     try { return { data: await response.json() } }
