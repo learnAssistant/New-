@@ -21,7 +21,7 @@ from app.schemas.workspace import (
 )
 from app.services.workspace import WorkspaceService
 
-router = APIRouter(prefix="/api", dependencies=[Depends(require_token)], tags=["Workspace"])
+router = APIRouter(dependencies=[Depends(require_token)], tags=["Workspace"])
 Key = Annotated[
     str,
     Header(

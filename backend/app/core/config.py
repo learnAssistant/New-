@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     host: Literal["127.0.0.1"] = "127.0.0.1"
     port: int = Field(8000, ge=1, le=65535)
     database_url: str = "sqlite:///./data/lumi.db"
+    api_rate_limit: int = Field(600, ge=1, le=100000)
+    api_max_body_bytes: int = Field(1048576, ge=1024, le=16777216)
     retention_days: int = Field(30, ge=1, le=3650)
     api_token: SecretStr
     llm_api_key: SecretStr = SecretStr("")

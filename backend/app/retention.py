@@ -50,6 +50,12 @@ def retention(engine: Engine, days: int, *, apply: bool = False, now: datetime |
                 params,
             )
             conn.execute(text(f"DELETE FROM workspace_records WHERE id IN ({WORKSPACE})"), params)
+            conn.execute(
+                text(
+                    f"UPDATE local_write_receipts SET response='' WHERE scope='events' AND record_id IN ({DOMAIN})"
+                ),
+                params,
+            )
             conn.execute(text(f"DELETE FROM domain_records WHERE id IN ({DOMAIN})"), params)
             conn.commit()
         else:

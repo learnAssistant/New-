@@ -53,6 +53,11 @@ class RequestContextMiddleware:
         finally:
             # Log route template, not arbitrary user-controlled path or query string.
             route = getattr(scope.get("route"), "path", "<unmatched>")
+            if route != "<unmatched>" and not route.startswith("/api/"):
+                if scope.get("path", "").startswith("/api/v1/"):
+                    route = "/api/v1" + route
+                elif scope.get("path", "").startswith("/api/"):
+                    route = "/api" + route
             duration = (time.perf_counter() - started) * 1000
             self.recorder.record(
                 request_id,

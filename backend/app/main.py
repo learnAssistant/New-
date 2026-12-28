@@ -6,6 +6,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from app.api.local_docs import add_local_docs
+from app.api.routes.calendar import router as calendar_router
+from app.api.routes.changes import router as changes_router
+from app.api.routes.files import router as files_router
 from app.api.routes.search import router as search_router
 from app.api.routes.system import router
 from app.api.routes.workspace import router as workspace_router
@@ -14,6 +18,7 @@ from app.core.exception_handlers import register_exception_handlers
 from app.core.observability import Observability
 from app.db.migrations import migrate_database
 from app.db.session import create_database, make_session_factory
+from app.middleware.limits import RequestLimitsMiddleware
 from app.middleware.request_context import RequestContextMiddleware
 from app.repositories.settings import SettingsRepository
 from app.services.settings import SettingsService
@@ -55,10 +60,16 @@ def create_app(config: Settings | None = None) -> FastAPI:
     application.state.config = config
     application.state.observability = Observability.for_database(config.database_url)
     register_exception_handlers(application)
-    application.include_router(router)
-    application.include_router(workspace_router)
-    application.include_router(search_router)
+    add_local_docs(application)
+    for existing in (router, workspace_router, search_router):
+        application.include_router(existing, prefix="/api", include_in_schema=False)
+        application.include_router(existing, prefix="/api/v1")
+    for new in (calendar_router, files_router, changes_router):
+        application.include_router(new, prefix="/api/v1")
     application.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+    application.add_middleware(
+        RequestLimitsMiddleware, rate=config.api_rate_limit, body_bytes=config.api_max_body_bytes
+    )
     application.add_middleware(
         CORSMiddleware,
         allow_origins=[config.frontend_origin],
