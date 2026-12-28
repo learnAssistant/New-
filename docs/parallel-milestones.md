@@ -6,7 +6,7 @@ The backend/agent and UI assignments have matching milestone numbers. They are *
 |---|---|---|---|
 | M1 | Config precedence, runtime settings, metadata-only observability, reproducible startup | Connection, status, shell, settings | Implemented |
 | M2 | Durable records for tasks, notes, events, conversations/messages, workflows, memory; version history, FTS, retention | Tasks, notes, history, conflicts, pagination, virtualization | Implemented data foundation and task/note screens |
-| M3 | Calendar/files services, recurrence + DST, workspace boundary, API versioning, hooks, limits, interactive local API docs | Calendar, files, boundary-aware operations | Next |
+| M3 | Calendar/files services, recurrence + DST, workspace boundary, API versioning, hooks, limits, interactive local API docs | Calendar, files, boundary-aware operations | Implemented; pending review/commit |
 | M4 | Persistent SQLite jobs, retries, concurrency limiter, stream/WebSocket progress, uploads and scheduling | Streaming, jobs, upload management | Planned |
 | M5 | LangChain/LangGraph LLM gateway, BYOK, model registry, retry/fallback, costs, first agents | Chat, model selection, cost and error states | Planned |
 | M6 | Local document ingestion, hybrid retrieval, reranking, citations, access filtering | Knowledge/index management and source-backed answers | Planned |

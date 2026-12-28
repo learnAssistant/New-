@@ -20,11 +20,19 @@ A local-only personal assistant with a Python FastAPI backend, SQLite persistenc
 - Duplicate-safe writes with request keys; unsaved drafts and outstanding requests retained within the current browser tab.
 - Alembic migrations upgrade existing M1 SQLite databases without replacing settings.
 
-Connection, settings, tasks and notes are functional. Remaining navigation entries are future milestones; no fabricated live data.
+Connection, settings, tasks, notes, calendar and files are functional. Remaining navigation entries are future milestones; no fabricated live data.
+
+## M3: calendar, files and versioned API
+
+- Custom month/week/day views, configurable viewer timezone and week start.
+- Offset-aware calendar backend, recurring events, scoped edits, skip/restore exceptions, clashes, date phrase preview and explicit DST handling.
+- Explicit allowed local folders, read-only browser and safe bounded text previews; revoke permission without deleting files.
+- Versioned local API under /api/v1; older M1/M2 URLs keep working. Local interactive explorer at http://127.0.0.1:8000/docs.
+- Rate/body limits, idempotent writes, durable task/event change feed, request observability.
 
 ## Backend/agent assignment alignment
 
-Backend M1/M2 now also include config-file/CLI precedence, local run observability, persistent calendar/chat/workflow/memory data foundations, full-text search, task history, and a dry-run-first retention policy. See the [backend M1/M2 guide](docs/backend-m1-m2.md) and the [integrated M1–M10 milestone map](docs/parallel-milestones.md). Calendar recurrence, file services, jobs, LLM and agents will be implemented in the corresponding later milestones; the domain tables do not imply those features are live.
+Backend M1/M2 now also include config-file/CLI precedence, local run observability, persistent calendar/chat/workflow/memory data foundations, full-text search, task history, and a dry-run-first retention policy. See the [backend M1/M2 guide](docs/backend-m1-m2.md) and the [integrated M1–M10 milestone map](docs/parallel-milestones.md). Calendar recurrence and read-only file services are now implemented in M3; jobs, LLM and agents will be implemented in the corresponding later milestones; the domain tables do not imply those features are live.
 
 ## Prerequisites
 
@@ -120,10 +128,13 @@ Preview uses the same approved local frontend origin. Stop the dev server first.
 
 ## Documentation
 
+- [M3 architecture and v1 API](docs/m3-architecture.md)
+- [M3 testing and evaluator walkthrough](docs/m3-testing.md)
+
 - [Architecture and request lifecycle](docs/architecture.md)
 - [M1 manual testing and evaluator walkthrough](docs/m1-testing.md)
 - [API contract (M1)](docs/api-contract.md)
 - [M2 architecture, API and learning guide](docs/m2-architecture.md)
 - [M2 manual testing and evaluator walkthrough](docs/m2-testing.md)
 
-M2 uses an Alembic migration chain; existing unversioned M1 installations are stamped at revision 0001 before applying revision 0002 and subsequent revisions (current head 0003). Background jobs, briefing execution and LLM calls are not implemented yet. The configured timeout governs ordinary browser API calls; connection tests use an independent eight-second ceiling. A timeout/cancel stops waiting for the response, not an already committed server operation.
+M2 uses an Alembic migration chain; existing unversioned M1 installations are stamped at revision 0001 before applying revision 0002 and subsequent revisions (current head 0004). Background jobs, briefing execution and LLM calls are not implemented yet. The configured timeout governs ordinary browser API calls; connection tests use an independent eight-second ceiling. A timeout/cancel stops waiting for the response, not an already committed server operation.
