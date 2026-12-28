@@ -39,7 +39,7 @@ Every endpoint requires the M1 bearer token. Mutations additionally require a UU
 | GET | /api/workspace/notes/{id}/versions | Immutable version list |
 | POST | /api/workspace/notes/{id}/versions/{version}/restore | Restore history with expected_version |
 
-Kind is `tasks` or `notes`. List accepts `view`, `q`, `project`, `sort`, `page`, `page_size` (1–200), and `today` (client's local date). Exact allowed fields and enums are in the schema; Swagger UI is at `http://127.0.0.1:8000/docs` while the backend is running. List results provide counts, total, projects and bounded previews; detail returns full content. Validation returns 422; missing records 404; stale versions and request-key mismatch 409.
+Kind is `tasks` or `notes`. List accepts `view`, `q`, `project`, `sort`, `page`, `page_size` (1–200), and `today` (client's local date). Exact allowed fields and enums are in the schema; Interactive API docs will be served locally in M3; M1/M2 leave the default CDN-based Swagger UI disabled. List results provide counts, total, projects and bounded previews; detail returns full content. Validation returns 422; missing records 404; stale versions and request-key mismatch 409.
 
 ## Why both pagination and virtualization?
 
@@ -47,7 +47,7 @@ The database searches and returns only the requested page. React then mounts onl
 
 ## Scope and trade-offs
 
-Single-user local SQLite, not multi-user cloud synchronization. Task due dates are local wall-clock values (calendar/timezone work belongs to a later milestone). Draft storage is per browser tab via sessionStorage; it is not a permanent offline database and closing the tab or blocked storage may lose unsaved edits. Archive/trash are reversible states; automatic purging, retention policies and storage growth management are not implemented. The bounded line comparison falls back to a simpler comparison for large notes. No external services or LLM calls are added.
+Single-user local SQLite, not multi-user cloud synchronization. Task due dates are local wall-clock values (calendar/timezone work belongs to a later milestone). Draft storage is per browser tab via sessionStorage; it is not a permanent offline database and closing the tab or blocked storage may lose unsaved edits. Archive/trash are reversible states. The backend M2 alignment adds a manual preview/apply retention policy; automatic scheduling and broader storage management remain later milestones. The bounded line comparison falls back to a simpler comparison for large notes. No external services or LLM calls are added.
 
 ## Explain this in the evaluation
 
@@ -60,3 +60,5 @@ Single-user local SQLite, not multi-user cloud synchronization. Task due dates a
 7. Why use Alembic instead of deleting and recreating the database when a schema changes?
 
 Use the manual testing guide to demonstrate your answers with actual data and the browser Network tab.
+
+For the additional backend M1/M2 brief, see [backend M1/M2 alignment](backend-m1-m2.md).
