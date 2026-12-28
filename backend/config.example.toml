@@ -1,0 +1,6 @@
+# Copy to config.toml for non-secret startup options.
+# Environment variables and .env override TOML values.
+# Never put API tokens or LLM keys in this file.
+port = 8000
+database_url = "sqlite:///./data/lumi.db"
+retention_days = 30

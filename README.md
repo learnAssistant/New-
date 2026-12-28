@@ -22,6 +22,10 @@ A local-only personal assistant with a Python FastAPI backend, SQLite persistenc
 
 Connection, settings, tasks and notes are functional. Remaining navigation entries are future milestones; no fabricated live data.
 
+## Backend/agent assignment alignment
+
+Backend M1/M2 now also include config-file/CLI precedence, local run observability, persistent calendar/chat/workflow/memory data foundations, full-text search, task history, and a dry-run-first retention policy. See the [backend M1/M2 guide](docs/backend-m1-m2.md) and the [integrated M1–M10 milestone map](docs/parallel-milestones.md). Calendar recurrence, file services, jobs, LLM and agents will be implemented in the corresponding later milestones; the domain tables do not imply those features are live.
+
 ## Prerequisites
 
 - Python **3.12.10** (project target; use a Python 3.12 patch on the development environment).
@@ -122,4 +126,4 @@ Preview uses the same approved local frontend origin. Stop the dev server first.
 - [M2 architecture, API and learning guide](docs/m2-architecture.md)
 - [M2 manual testing and evaluator walkthrough](docs/m2-testing.md)
 
-M2 uses an Alembic migration chain; existing unversioned M1 installations are stamped at revision 0001 before applying revision 0002. Background jobs, briefing execution and LLM calls are not implemented yet. The configured timeout governs ordinary browser API calls; connection tests use an independent eight-second ceiling. A timeout/cancel stops waiting for the response, not an already committed server operation.
+M2 uses an Alembic migration chain; existing unversioned M1 installations are stamped at revision 0001 before applying revision 0002 and subsequent revisions (current head 0003). Background jobs, briefing execution and LLM calls are not implemented yet. The configured timeout governs ordinary browser API calls; connection tests use an independent eight-second ceiling. A timeout/cancel stops waiting for the response, not an already committed server operation.
