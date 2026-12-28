@@ -13,8 +13,9 @@ logger = logging.getLogger("lumi")
 class RequestContextMiddleware:
     """Pure ASGI middleware: no request/response body buffering or logging."""
 
-    def __init__(self, app):
+    def __init__(self, app, recorder):
         self.app = app
+        self.recorder = recorder
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
@@ -52,11 +53,20 @@ class RequestContextMiddleware:
         finally:
             # Log route template, not arbitrary user-controlled path or query string.
             route = getattr(scope.get("route"), "path", "<unmatched>")
+            duration = (time.perf_counter() - started) * 1000
+            self.recorder.record(
+                request_id,
+                "request",
+                duration_ms=duration,
+                status=status,
+                method=scope["method"],
+                route=route,
+            )
             logger.info(
                 "%s %s status=%s duration_ms=%.1f request_id=%s",
                 scope["method"],
                 route,
                 status,
-                (time.perf_counter() - started) * 1000,
+                duration,
                 request_id,
             )

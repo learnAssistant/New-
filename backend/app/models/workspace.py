@@ -46,6 +46,9 @@ class RecordVersion(Base):
 
 class MutationReceipt(Base):
     __tablename__ = "mutation_receipts"
+    __table_args__ = (Index("ix_receipts_record", "record_id"),)
+
+    record_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     key: Mapped[str] = mapped_column(String(36), primary_key=True)
     fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)

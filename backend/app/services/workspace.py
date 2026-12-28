@@ -85,16 +85,15 @@ class WorkspaceService:
     def snapshot(self, record: WorkspaceRecord, action: str) -> RecordDetail:
         self.db.flush()
         detail = RecordDetail.model_validate(record)
-        if record.kind == "notes":
-            self.db.add(
-                RecordVersion(
-                    record_id=record.id,
-                    version=record.version,
-                    snapshot=detail.model_dump_json(),
-                    created_at=record.updated_at,
-                    action=action,
-                )
+        self.db.add(
+            RecordVersion(
+                record_id=record.id,
+                version=record.version,
+                snapshot=detail.model_dump_json(),
+                created_at=record.updated_at,
+                action=action,
             )
+        )
         return detail
 
     def mutate(
@@ -106,28 +105,44 @@ class WorkspaceService:
             ensure_ascii=False,
         )
         fingerprint = hashlib.sha256(serialized.encode()).hexdigest()
+        if self.db.in_transaction():
+            self.db.rollback()
         self.repository.begin_write()
-        receipt = self.repository.receipt(key)
-        if receipt:
-            if receipt.fingerprint != fingerprint:
-                raise AppError(
-                    "IDEMPOTENCY_MISMATCH",
-                    "This save key belongs to another operation. Review and try again.",
-                    409,
+        try:
+            receipt = self.repository.receipt(key)
+            if receipt:
+                if receipt.fingerprint != fingerprint:
+                    raise AppError(
+                        "IDEMPOTENCY_MISMATCH",
+                        "This save key belongs to another operation. Review and try again.",
+                        409,
+                    )
+                self.db.commit()
+                if not receipt.response:
+                    raise AppError(
+                        "RECORD_EXPIRED", "This record has expired under the retention policy.", 410
+                    )
+                return RecordDetail.model_validate_json(receipt.response)
+            result = work()
+            self.db.add(
+                MutationReceipt(
+                    key=key,
+                    fingerprint=fingerprint,
+                    response=result.model_dump_json(),
+                    record_id=result.id,
                 )
+            )
             self.db.commit()
-            return RecordDetail.model_validate_json(receipt.response)
-        result = work()
-        self.db.add(
-            MutationReceipt(key=key, fingerprint=fingerprint, response=result.model_dump_json())
-        )
-        self.db.commit()
-        return result
+            return result
+        except Exception:
+            self.db.rollback()
+            raise
 
     def create(self, kind: Kind, payload: RecordInput, key: str):
         def work():
             now = utc_now()
             record = WorkspaceRecord(
+                id=self.repository.next_id(),
                 kind=kind,
                 **self.fields(kind, payload),
                 state="active",
@@ -173,8 +188,8 @@ class WorkspaceService:
 
         return self.mutate(key, f"state:{kind}:{record_id}", payload, work)
 
-    def versions(self, record_id: int):
-        self.require("notes", record_id)
+    def versions(self, record_id: int, kind: Kind = "notes"):
+        self.require(kind, record_id)
         return [
             VersionEntry(
                 version=row.version,
@@ -185,19 +200,21 @@ class WorkspaceService:
             for row in self.repository.versions(record_id)
         ]
 
-    def restore_version(self, record_id: int, version: int, payload: VersionRestore, key: str):
+    def restore_version(
+        self, record_id: int, version: int, payload: VersionRestore, key: str, kind: Kind = "notes"
+    ):
         def work():
-            record = self.require("notes", record_id)
+            record = self.require(kind, record_id)
             self.check_version(record, payload.expected_version)
             if record.state != "active":
                 raise AppError(
-                    "RECORD_INACTIVE", "Restore the note from archive or trash first.", 409
+                    "RECORD_INACTIVE", "Restore the record from archive or trash first.", 409
                 )
             old = self.repository.version(record_id, version)
             if not old:
-                raise AppError("NOT_FOUND", "This note version does not exist.", 404)
+                raise AppError("NOT_FOUND", "This record version does not exist.", 404)
             snapshot = RecordDetail.model_validate_json(old.snapshot)
-            for field in ("title", "body", "project", "pinned"):
+            for field in ("title", "body", "project", "pinned", "status", "priority", "due_at"):
                 setattr(record, field, getattr(snapshot, field))
             record.version += 1
             record.updated_at = utc_now()

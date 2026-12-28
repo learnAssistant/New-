@@ -19,6 +19,16 @@ class WorkspaceRepository:
         # SQLite serializes writers before reads of version or idempotency receipt.
         self.db.execute(text("BEGIN IMMEDIATE"))
 
+    def next_id(self) -> int:
+        # Never reuse a purged ID: stale clients must not edit a different record.
+        return self.db.execute(
+            text(
+                "UPDATE workspace_identity SET last_id = max(last_id, "
+                "(SELECT COALESCE(MAX(id),0) FROM workspace_records)) + 1 "
+                "WHERE singleton=1 RETURNING last_id"
+            )
+        ).scalar_one()
+
     def get(self, kind: Kind, record_id: int) -> WorkspaceRecord | None:
         return self.db.scalar(
             select(WorkspaceRecord).where(

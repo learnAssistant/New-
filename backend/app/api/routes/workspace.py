@@ -75,11 +75,15 @@ def change_state(kind: Kind, record_id: int, payload: StateChange, key: Key, svc
     return svc.change_state(kind, record_id, payload, key)
 
 
-@router.get("/workspace/notes/{record_id}/versions", response_model=list[VersionEntry])
-def history(record_id: int, svc: Svc):
-    return svc.versions(record_id)
+@router.get("/workspace/{kind}/{record_id}/versions", response_model=list[VersionEntry])
+def history(kind: Kind, record_id: int, svc: Svc):
+    return svc.versions(record_id, kind)
 
 
-@router.post("/workspace/notes/{record_id}/versions/{version}/restore", response_model=RecordDetail)
-def restore_version(record_id: int, version: int, payload: VersionRestore, key: Key, svc: Svc):
-    return svc.restore_version(record_id, version, payload, key)
+@router.post(
+    "/workspace/{kind}/{record_id}/versions/{version}/restore", response_model=RecordDetail
+)
+def restore_version(
+    kind: Kind, record_id: int, version: int, payload: VersionRestore, key: Key, svc: Svc
+):
+    return svc.restore_version(record_id, version, payload, key, kind)

@@ -24,3 +24,8 @@ Thumbs.db
 
 # TypeScript incremental metadata
 *.tsbuildinfo
+
+# Local config, user-provided fixture corpus and observability output
+backend/config.toml
+seed-data/
+observability/
