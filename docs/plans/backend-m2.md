@@ -1,0 +1,9 @@
+# Backend M2: data layer — alignment plan
+
+**Goal:** Extend the existing task/note tables, APIs and optimistic concurrency controls so upcoming calendar, chat, workflow and memory milestones have persistent typed records and reusable data access. Ship data foundations, not simulated unfinished UI or agent operations.
+
+**Assumptions and gaps:** Calendar events preserve timezone-aware start/end and recurrence metadata; recurrence expansion is M3. Conversations have ordered messages and may pause learning; incognito content must never be persisted. Workflows store definitions, not execute them; memory stores source and confidence metadata but does not learn automatically. Projects are labels, not destructive parent entities. Actual seed files are not included; the guide provides folder references, not the source corpus. Use an explicitly synthetic demo and document import expectations.
+
+**Risks:** Changes lose M1/M2 data, orphaned messages, stale saves, full-text index desynchronization, retention deletes active data or leaves stale receipt content. Add a versioned migration with FTS triggers, test upgrade/downgrade, enforce FK relationships, use SQLite serialized writes plus version checks, restore as new version. Use a dry-run-first retention CLI: only trashed items past a configurable grace period are eligible; receipt payloads for deleted workspace records are redacted and request keys remain reserved. No automatic irreversible deletion.
+
+**Done when:** All six record types plus messages persist across reopen; task/note/domain history and conflict handling tested; cross-record FTS search covers tasks/notes/messages; trash cascade rules, retention preview/application, migrations and isolated tests verified. Existing React functionality remains intact. Later milestones use this repository/service layer.
