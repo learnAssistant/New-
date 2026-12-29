@@ -311,6 +311,17 @@ class CalendarService:
                                 )
                             }
                         )
+                    updated = updated.model_copy(
+                        update={"series_end_before": old.series_end_before}
+                    )
+                    if old.series_end_before and updated.start.astimezone(
+                        UTC
+                    ) >= old.series_end_before.astimezone(UTC):
+                        raise AppError(
+                            "INVALID_TIME",
+                            "The new series must start before the existing segment cutoff.",
+                            422,
+                        )
                     updated = carry_exceptions(
                         old, updated, first_ordinal=original[2], after=target
                     )

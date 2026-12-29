@@ -221,7 +221,7 @@ class FileService:
                     directory
                     and not stat.S_ISDIR(info.st_mode)
                     or not directory
-                    and not stat.S_ISREG(info.st_mode)
+                    and (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1)
                 ):
                     raise forbidden()
                 yield target, info
@@ -293,6 +293,9 @@ class FileService:
                     length = fn(handle, buf, len(buf), 0)
                     final = buf.value.removeprefix("\\\\?\\")
                     if not length or length >= len(buf) or Path(final) != target:
+                        raise forbidden()
+                    opened_info = os.fstat(stream.fileno())
+                    if not stat.S_ISREG(opened_info.st_mode) or opened_info.st_nlink != 1:
                         raise forbidden()
                     raw = stream.read(PREVIEW_BYTES + 1)
             else:
