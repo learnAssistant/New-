@@ -1,3 +1,4 @@
+import ReactMarkdown from 'react-markdown'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { skipToken } from '@reduxjs/toolkit/query'
@@ -6,17 +7,22 @@ import { useConversationQuery,useConversationsQuery,useJobQuery,useSendChatMutat
 import { activeJob,dateLabel,messageOf,stateLabel,useWriteKeys } from '../jobs/utils'
 import { useJobStream } from './useJobStream'
 import styles from '../jobs/M4.module.scss'
+import { useData,dollars,type Models,type Usage,type Stored,type Custom } from '../assistant/assistantApi'
 
-function MessageText({text,streaming=false}:{text:string;streaming?:boolean}){
+function MessageText({text,streaming=false,markdown=false}:{text:string;streaming?:boolean;markdown?:boolean}){
   const [expanded,setExpanded]=useState(false)
   const long=text.length>2200
-  return <><div className={styles.msgText}>{long&&!expanded?text.slice(0,2200)+'…':text}{streaming&&<span className={styles.cursor} aria-hidden="true"/>}</div>
+  return <><div className={styles.msgText}>{markdown?<ReactMarkdown skipHtml disallowedElements={['img','a']} unwrapDisallowed>{long&&!expanded?text.slice(0,2200)+'…':text}</ReactMarkdown>:long&&!expanded?text.slice(0,2200)+'…':text}{streaming&&<span className={styles.cursor} aria-hidden="true"/>}</div>
     {long&&<button className="button ghost small" onClick={()=>setExpanded(!expanded)}>{expanded?'Show less':`Show more (${text.length.toLocaleString()} characters)`}</button>}</>
 }
 function Reply({job,onAction,busy,dropped}:{job:Job;onAction:(id:number,action:'cancel'|'retry'|'continue')=>void;busy:boolean;dropped:boolean}){
+  const usage=useData<Usage>("usage/"+job.id,activeJob(job)?5000:0)
   return <article className={styles.msg}><span className={styles.msgIcon}><Icon name="sparkles" size={17}/></span><div className={styles.msgBody}>
-    <p className={styles.msgLabel}>Lumi · local workspace</p>
-    <MessageText text={job.output|| (activeJob(job)?'Preparing your workspace overview…':'No reply text saved.')} streaming={job.state==='running'}/>
+    <p className={styles.msgLabel}>Lumi · {job.assistant??"local"}</p>
+    <MessageText text={job.output|| (activeJob(job)?'Preparing your workspace overview…':'No reply text saved.')} streaming={job.state==='running'} markdown={!!job.assistant&&job.assistant!=='local'}/>
+    {job.state==="succeeded"&&(job.assistant==="task"||job.assistant==="calendar")&&<Link to="/approvals">Review and propose workspace change</Link>}
+    {job.route_reason&&<p className={styles.muted}>{job.route_reason}</p>}
+    {usage.data&&job.assistant&&job.assistant!=="local"&&<p className={styles.muted}>{dollars(usage.data.total_picos)} · {usage.data.items.length} attempt(s) · <Link to="/usage">Usage ledger</Link></p>}
     <div className={styles.msgActions}><span className={styles.pill} data-state={job.state} role="status">{stateLabel(job.state)}</span>
     {dropped&&activeJob(job)&&<span className={styles.notice}>Stream interrupted. Reconnecting to the saved reply…</span>}
     {job.error&&<span className={styles.muted}>{job.error}</span>}
@@ -25,6 +31,8 @@ function Reply({job,onAction,busy,dropped}:{job:Job;onAction:(id:number,action:'
     </div></div></article>
 }
 export function ChatPage(){
+  const [assistant,setAssistant]=useState("local"),[model,setModel]=useState("")
+  const models=useData<Models>("models"),custom=useData<{items:Stored<Custom>[]}>("assistants")
   const [selected,setSelected]=useState<number|null>(null),[draft,setDraft]=useState(''),[error,setError]=useState('')
   const [offset,setOffset]=useState(0),[submitted,setSubmitted]=useState<number|null>(null)
   const keys=useWriteKeys(),[send,sendState]=useSendChatMutation(),[action,actionState]=useJobActionMutation()
@@ -46,9 +54,9 @@ export function ChatPage(){
   async function submit(){
     const text=draft.trim();if(!text||busy)return
     setError('')
-    const signature=JSON.stringify([selected,text])
+    const signature=JSON.stringify([selected,text,assistant,model])
     try{
-      const result=await send({key:keys.key(signature),text,conversation_id:selected}).unwrap()
+      const result=await send({key:keys.key(signature),text,conversation_id:selected,...(assistant!=="local"?{assistant,model}:{})}).unwrap()
       keys.done(signature);setSelected(result.conversation_id);setSubmitted(result.id);setDraft('');stick.current=true
     }catch(e){setError(messageOf(e))}
   }
@@ -60,7 +68,7 @@ export function ChatPage(){
   const paired=new Map(jobs.map(j=>[j.user_message_id,j]))
   const linked=new Set(jobs.map(j=>j.assistant_message_id).filter(Boolean))
   return <section className={styles.page}>
-    <div className={styles.heading}><div><h2>Chat</h2><p>Your local conversations and live replies</p></div><span className={styles.pill} data-state="ready">Local provider · no model cost</span></div>
+    <div className={styles.heading}><div><h2>Chat</h2><p>Your local conversations and live replies</p></div><span className={styles.pill} data-state="ready">{assistant==="local"?"Local briefing · no model cost":"Model assistant · configured provider"}</span></div>
     <div className={styles.chatLayout}>
       <aside className={styles.chatSide} aria-label="Conversations"><div className={styles.chatSideHead}><h3>Conversations</h3><button className="button primary full" onClick={()=>choose(null)}>+ New chat</button></div>
         {list.isError?<div className={styles.empty}><button className="button secondary" onClick={()=>void list.refetch()}>Retry loading</button></div>:
@@ -71,7 +79,7 @@ export function ChatPage(){
       <div className={styles.chatMain}>
         <header className={styles.chatHeader}><strong>{data?.title??'New conversation'}</strong><span>Persistent local history</span></header>
         <div className={styles.messages} ref={messages} onScroll={e=>{const el=e.currentTarget;stick.current=el.scrollHeight-el.scrollTop-el.clientHeight<60}}>
-          {selected===null?<div className={styles.welcome}><span className={styles.itemIcon}><Icon name="sparkles" size={28}/></span><h2>What’s in your workspace?</h2><p>Send a message for a live overview of your open tasks, notes and calendar. General AI replies will arrive in M5.</p><button className="button secondary" onClick={()=>setDraft('Give me a local workspace briefing')}>Get my workspace briefing</button></div>:
+          {selected===null?<div className={styles.welcome}><span className={styles.itemIcon}><Icon name="sparkles" size={28}/></span><h2>What’s in your workspace?</h2><p>Send a message for a live overview of your open tasks, notes and calendar. Select an assistant below for model replies, or use the offline briefing.</p><button className="button secondary" onClick={()=>setDraft('Give me a local workspace briefing')}>Get my workspace briefing</button></div>:
             conversation.isError?<div className={styles.error} role="alert">Could not load conversation. <button className="button secondary small" onClick={()=>void conversation.refetch()}>Retry</button></div>:
             !data?<p className={styles.muted}>Loading conversation…</p>:<>
             {data.older_messages&&<p className={styles.muted}>Showing the latest 200 saved messages.</p>}
@@ -82,10 +90,11 @@ export function ChatPage(){
           </>}
         </div>
         <div className={styles.composer}>
+          <div className={styles.actions}><label>Assistant <select aria-label="Assistant" value={assistant} disabled={busy} onChange={e=>setAssistant(e.target.value)}><option value="local">Local briefing</option><option value="auto">Automatic routing</option><option value="general">General</option><option value="personal">Personal</option><option value="calendar">Calendar</option><option value="task">Task</option>{custom.data?.items?.map(a=><option key={a.id}>{a.name}</option>)}</select></label>{assistant!=="local"&&<label>Model <select aria-label="Model" value={model} onChange={e=>setModel(e.target.value)}><option value="">Default model</option>{models.data?.items?.map(m=><option key={m.name} disabled={!m.available}>{m.name}</option>)}</select></label>}</div>
           {(error||poll.isError&&activeJob(live))&&<div className={styles.error} role="alert">{error||'Connection lost. Saved text will be restored when the backend returns.'}</div>}
           <div className={styles.composerBox}><textarea aria-label="Message" placeholder={busy?'Reply in progress…':'Ask for a workspace briefing…'} value={draft} maxLength={50000} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();void submit()}}} disabled={sendState.isLoading}/>
           {busy&&live&&activeJob(live)?<button className="button secondary" disabled={actionState.isLoading} onClick={()=>void control(live.id,'cancel')}>■ Stop</button>:<button className="button primary" disabled={busy||!draft.trim()} onClick={()=>void submit()}>{sendState.isLoading?'Sending…':'Send'}</button>}</div>
-          <div className={styles.composerMeta}><span>Enter to send · Shift+Enter for a new line · <Link to="/jobs?tab=uploads">Staged uploads</Link></span><span>Local data only · $0 model cost</span></div>
+          <div className={styles.composerMeta}><span>Enter to send · Shift+Enter for a new line · <Link to="/jobs?tab=uploads">Staged uploads</Link></span><span>{assistant==="local"?"Local data only · $0 model cost":"Messages sent to selected LLM provider"}</span></div>
         </div>
       </div>
     </div>
