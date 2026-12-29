@@ -20,7 +20,9 @@ def main():
         # Field names only; never print the submitted configuration.
         parser.error("Invalid settings: " + ", ".join(str(e["loc"][0]) for e in exc.errors()))
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
-    uvicorn.run(create_app(config), host=config.host, port=config.port, access_log=False)
+    uvicorn.run(
+        create_app(config), host=config.host, port=config.port, access_log=False, ws_max_size=4096
+    )
 
 
 if __name__ == "__main__":

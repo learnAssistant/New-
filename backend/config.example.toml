@@ -4,3 +4,7 @@
 port = 8000
 database_url = "sqlite:///./data/lumi.db"
 retention_days = 30
+
+# API request limits (restart required).
+api_rate_limit = 600
+api_max_body_bytes = 1048576

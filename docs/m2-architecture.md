@@ -39,7 +39,7 @@ Every endpoint requires the M1 bearer token. Mutations additionally require a UU
 | GET | /api/workspace/notes/{id}/versions | Immutable version list |
 | POST | /api/workspace/notes/{id}/versions/{version}/restore | Restore history with expected_version |
 
-Kind is `tasks` or `notes`. List accepts `view`, `q`, `project`, `sort`, `page`, `page_size` (1–200), and `today` (client's local date). Exact allowed fields and enums are in the schema; Interactive API docs will be served locally in M3; M1/M2 leave the default CDN-based Swagger UI disabled. List results provide counts, total, projects and bounded previews; detail returns full content. Validation returns 422; missing records 404; stale versions and request-key mismatch 409.
+Kind is `tasks` or `notes`. List accepts `view`, `q`, `project`, `sort`, `page`, `page_size` (1–200), and `today` (client's local date). Exact allowed fields and enums are in the schema; A CDN-free local API explorer was added in M3 at /docs; v1 APIs retain the original M1/M2 routes as compatibility aliases. List results provide counts, total, projects and bounded previews; detail returns full content. Validation returns 422; missing records 404; stale versions and request-key mismatch 409.
 
 ## Why both pagination and virtualization?
 

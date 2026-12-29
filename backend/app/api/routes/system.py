@@ -10,7 +10,7 @@ from app.repositories.settings import SettingsRepository
 from app.schemas.settings import HealthResponse, SettingsPatch, SettingsResponse
 from app.services.settings import SettingsService
 
-router = APIRouter(prefix="/api", dependencies=[Depends(require_token)], tags=["System"])
+router = APIRouter(dependencies=[Depends(require_token)], tags=["System"])
 
 
 def service(request: Request, db: Annotated[Session, Depends(get_db)]) -> SettingsService:

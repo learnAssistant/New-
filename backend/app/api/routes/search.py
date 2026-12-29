@@ -7,7 +7,7 @@ from app.api.dependencies.auth import require_token
 from app.api.dependencies.database import get_db
 from app.repositories.search import SearchRepository
 
-router = APIRouter(prefix="/api", dependencies=[Depends(require_token)], tags=["Search"])
+router = APIRouter(dependencies=[Depends(require_token)], tags=["Search"])
 
 
 @router.get("/search")

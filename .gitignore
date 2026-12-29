@@ -29,3 +29,6 @@ Thumbs.db
 backend/config.toml
 seed-data/
 observability/
+
+# OS-owned SQLite worker lock
+*.worker.lock

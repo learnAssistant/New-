@@ -11,6 +11,18 @@ class Input(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
+class EventOverride(Input):
+    original: datetime
+    title: str = Field(min_length=1, max_length=160)
+    description: str = Field("", max_length=50000)
+    start: datetime
+    end: datetime
+    timezone: str = Field(min_length=1, max_length=80)
+    end_timezone: str | None = None
+    all_day: bool = False
+    location: str = Field("", max_length=500)
+
+
 class EventInput(Input):
     kind: Literal["events"] = "events"
     title: str = Field(min_length=1, max_length=160)
@@ -18,9 +30,12 @@ class EventInput(Input):
     start: datetime
     end: datetime
     timezone: str = Field(min_length=1, max_length=80)
+    end_timezone: str | None = Field(None, max_length=80)
     all_day: bool = False
     recurrence: str | None = Field(None, max_length=1000)
     exceptions: list[datetime] = Field(default_factory=list, max_length=1000)
+    overrides: list[EventOverride] = Field(default_factory=list, max_length=1000)
+    series_end_before: datetime | None = None
     location: str = Field("", max_length=500)
 
     @model_validator(mode="after")
