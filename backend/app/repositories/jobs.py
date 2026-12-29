@@ -70,7 +70,10 @@ def new_job(
 
 
 def job_view(job):
+    payload = json.loads(job.payload)
     return {
+        "assistant": payload.get("resolved_assistant", payload.get("assistant", "local")),
+        "route_reason": payload.get("route_reason"),
         "id": job.id,
         "kind": job.kind,
         "title": job.title,

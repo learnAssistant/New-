@@ -21,7 +21,11 @@ def snapshot(factory, id):
 @router.websocket("/stream")
 async def stream(socket: WebSocket):
     config = socket.app.state.config
-    if socket.headers.get("origin") != config.frontend_origin:
+    if socket.headers.get("origin") not in {
+        config.frontend_origin,
+        f"http://127.0.0.1:{config.port}",
+        f"http://localhost:{config.port}",
+    }:
         await socket.close(code=1008)
         return
     # Limit authenticated + unauthenticated local sockets before accepting.

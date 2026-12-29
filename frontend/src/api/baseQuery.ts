@@ -40,7 +40,8 @@ const failure = (code: ApiError['code'], extra: Partial<ApiError> = {}): { error
 
 export const localBaseQuery: BaseQueryFn<ApiRequest, unknown, ApiError> = async (args, api) => {
   const credentials = getCredentials()
-  const v1Path = /^\/api\/v1\/(?:calendar\/(?:parse-date|events(?:\/[1-9]\d*(?:\/state|\/occurrence)?)?)|files\/folders(?:\/[1-9]\d*\/(?:entries|preview|revoke))?|jobs(?:\/pause|\/[1-9]\d*(?:\/action)?)?|chat\/(?:send|conversations(?:\/[1-9]\d*)?)|schedules(?:\/[1-9]\d*\/active)?|uploads(?:\/[1-9]\d*(?:\/(?:action|chunk))?)?)$/.test(args.path)
+  const assistantPath = /^\/api\/v1\/assistant\/(?:models(?:\/settings)?|usage(?:\/[1-9]\d*)?|knowledge(?:\/(?:index|ask))?|runs|memory(?:\/[1-9]\d*\/delete)?|rules|approvals(?:\/[a-zA-Z0-9-]+)?|audit|assistants|route(?:\/correction)?|workflows|workflow-versions|run-trace\/[1-9]\d*|quality(?:\/(?:cases|evaluate))?|privacy\/(?:export|erase))$/.test(args.path)
+  const v1Path = assistantPath || /^\/api\/v1\/(?:calendar\/(?:parse-date|events(?:\/[1-9]\d*(?:\/state|\/occurrence)?)?)|files\/folders(?:\/[1-9]\d*\/(?:entries|preview|revoke))?|jobs(?:\/pause|\/[1-9]\d*(?:\/action)?)?|chat\/(?:send|conversations(?:\/[1-9]\d*)?)|schedules(?:\/[1-9]\d*\/active)?|uploads(?:\/[1-9]\d*(?:\/(?:action|chunk))?)?)$/.test(args.path)
   if (!credentials || !(v1Path || (/^\/api\/(?:health|settings|workspace\/(?:tasks|notes)(?:\/[1-9]\d*(?:\/state|\/versions(?:\/[1-9]\d*\/restore)?)?)?)$/.test(args.path)))) return failure('INVALID_ADDRESS')
   let url: URL
   try {

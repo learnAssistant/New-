@@ -70,7 +70,7 @@ def local_briefing(db, question=""):
     if question:
         lines += [
             "",
-            "M4 can stream this local overview. General question answering and assistant actions arrive with the M5 model gateway.",
+            "This offline briefing uses your local data. Choose a model assistant for language-model replies.",
         ]
     return "\n".join(lines)
 
@@ -178,7 +178,9 @@ class JobsService:
                 if payload.action == "retry":
                     job.output, job.progress = "", 0
                     if job.kind == "chat":
-                        job.payload = "{}"
+                        payload_data = json.loads(job.payload)
+                        payload_data.pop("target", None)
+                        job.payload = json.dumps(payload_data)
             job.updated_at = now
             return {"id": job.id}, job.id
 
@@ -273,10 +275,12 @@ class ChatService:
             job = new_job(
                 self.db,
                 "chat",
-                "Local chat reply",
+                "Local chat reply" if draft.assistant == "local" else "Model assistant reply",
                 conversation_id=conversation.id,
                 user_message_id=user.id,
                 priority="high",
+                payload={"assistant": draft.assistant, "model": draft.model},
+                max_attempts=5 if draft.assistant == "local" else 1,
             )
             return {"id": job.id, "conversation_id": conversation.id}, conversation.id
 

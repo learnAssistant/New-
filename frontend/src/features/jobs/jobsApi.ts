@@ -4,7 +4,8 @@ import type { ApiRequest, localBaseQuery } from '../../api/baseQuery'
 
 const idResponse = z.object({id:z.number().int().positive()})
 export const jobSchema = z.object({
-  id:z.number().int(), kind:z.enum(['briefing','reminder','chat','validate_upload']),title:z.string(),
+  assistant:z.string().optional(),route_reason:z.string().nullable().optional(),
+  id:z.number().int(), kind:z.enum(['briefing','reminder','chat','validate_upload','index','assistant_run']),title:z.string(),
   priority:z.enum(['low','normal','high']), state:z.enum(['queued','running','retry_wait','succeeded','cancelled','dead']),
   progress:z.number().min(0).max(100),attempts:z.number().int(),max_attempts:z.number().int(),
   available_at:z.number(),created_at:z.number(),updated_at:z.number(),output:z.string(),
@@ -64,7 +65,7 @@ export const m4Api=api.injectEndpoints({endpoints:b=>({
     queryFn:(offset,_a,_e,q)=>validated(q,{path:path('chat/conversations'),params:{offset,limit:50}},conversationList),providesTags:['Conversations']}),
   conversation:b.query<Conversation,number>({
     queryFn:(id,_a,_e,q)=>validated(q,{path:path('chat/conversations/'+id)},conversationSchema),providesTags:['Conversations']}),
-  sendChat:b.mutation<z.infer<typeof sendResponse>,Key & {text:string;conversation_id:number|null}>({
+  sendChat:b.mutation<z.infer<typeof sendResponse>,Key & {text:string;conversation_id:number|null;assistant?:string;model?:string}>({
     queryFn:({key,...body},_a,_e,q)=>validated(q,post('chat/send',key,body),sendResponse),invalidatesTags:['Conversations','Jobs']}),
   schedules:b.query<{items:Schedule[]},void>({
     queryFn:(_v,_a,_e,q)=>validated(q,{path:path('schedules')},z.object({items:z.array(scheduleSchema)})),providesTags:['Schedules']}),

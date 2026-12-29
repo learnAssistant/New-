@@ -8,8 +8,10 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 
+from app.core.exceptions import AppError
+from app.models.domain import DomainRecord
 from app.models.jobs import Job, Upload, UploadChunk
 from app.repositories.jobs import claim, fail, immediate, recover
 from app.schemas.domain import MessageInput
@@ -25,8 +27,9 @@ class Interrupted(Exception):
 
 
 class Worker:
-    def __init__(self, factory, concurrency, recorder=None):
+    def __init__(self, factory, concurrency, recorder=None, config=None):
         self.factory = factory
+        self.config = config
         self.recorder = recorder
         self.concurrency = concurrency
         self.stopping = threading.Event()
@@ -94,13 +97,25 @@ class Worker:
             with self.factory() as db:
                 job = self.owned(db, id, token)
                 kind, upload_id = job.kind, job.upload_id
+                payload = json.loads(job.payload)
             if kind == "validate_upload":
                 self.validate(id, token, upload_id)
+            elif kind == "index":
+                from app.services.knowledge import index_folder
+
+                index_folder(self, id, token, self.config, **payload)
+            elif kind == "assistant_run":
+                from app.services.assistant_runs import execute_run
+
+                execute_run(self, id, token, self.config, payload)
             else:
                 self.stream_text(id, token)
         except Interrupted:
             status = 499
             return
+        except AppError as exc:
+            status = exc.status_code
+            self.failure(id, token, exc.message, permanent=False)
         except UnsafeUpload as exc:
             status = 422
             self.failure(id, token, str(exc), permanent=True)
@@ -133,6 +148,52 @@ class Worker:
             logger.warning("Could not persist a job failure; recovery is required.")
 
     def stream_text(self, id, token):
+        with self.factory() as db:
+            job = self.owned(db, id, token)
+            payload = json.loads(job.payload)
+            model_chat = (
+                job.kind == "chat"
+                and payload.get("assistant", "local") != "local"
+                and "target" not in payload
+            )
+            if model_chat:
+                rows = list(
+                    db.scalars(
+                        select(DomainRecord)
+                        .where(
+                            DomainRecord.parent_id == job.conversation_id,
+                            DomainRecord.id <= job.user_message_id,
+                            DomainRecord.state == "active",
+                        )
+                        .order_by(DomainRecord.id.desc())
+                        .limit(20)
+                    )
+                )
+                messages = [
+                    (json.loads(row.payload)["role"], row.content[:8000]) for row in reversed(rows)
+                ]
+        if model_chat:
+            from app.services.assistant_runs import route
+            from app.services.gateway import generate
+
+            assistant = payload["assistant"]
+            if assistant == "auto":
+                with self.factory() as db:
+                    assistant, reason = route(db, messages[-1][1])
+                payload["route_reason"] = reason
+
+            def check():
+                with self.factory() as db:
+                    self.owned(db, id, token)
+
+            target = generate(
+                self.factory, self.config, id, assistant, messages, payload.get("model", ""), check
+            )
+            payload["target"] = target
+            payload["resolved_assistant"] = assistant
+            with self.factory() as db, immediate(db):
+                job = self.owned(db, id, token)
+                job.payload = json.dumps(payload, ensure_ascii=False)
         with self.factory() as db, immediate(db):
             job = self.owned(db, id, token)
             payload = json.loads(job.payload)
@@ -207,5 +268,5 @@ class Worker:
                 raise Interrupted
             u.state, u.reason, u.updated_at = "ready", None, time.time()
             job.state, job.progress, job.claim_token = "succeeded", 100, None
-            job.output = "Validated and staged locally. Document indexing comes in M6."
+            job.output = "Validated and staged locally. Choose an allowed folder in Documents to index local files."
             job.updated_at = time.time()

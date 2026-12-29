@@ -31,7 +31,10 @@ def health(
     return HealthResponse(
         name=config.app_name,
         version=config.app_version,
-        llm_key_configured=bool(config.llm_api_key.get_secret_value().strip()),
+        llm_key_configured=any(
+            k.get_secret_value().strip()
+            for k in (config.llm_api_key, config.openai_api_key, config.gemini_api_key)
+        ),
         request_timeout=timeout,
     )
 

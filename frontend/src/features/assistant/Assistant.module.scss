@@ -1,0 +1,214 @@
+.page {
+  max-width: 1260px;
+  margin: auto;
+  color: var(--text);
+  display: grid;
+  gap: 18px;
+}
+.page header h2 {
+  font-size: 28px;
+  letter-spacing: -0.85px;
+  margin: 3px 0 4px;
+}
+.page header p {
+  font-size: 13px;
+  color: var(--text-2);
+  margin: 0;
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.panel h3 {
+  font-size: 17px;
+  margin: 0 0 4px;
+}
+.panel p {
+  margin: 0;
+}
+.panel a {
+  color: var(--primary-text);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  font-weight: 400;
+}
+.field textarea {
+  background: var(--base);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  min-height: 86px;
+  padding: 10px;
+  font: inherit;
+  resize: vertical;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.row > div {
+  flex: 1;
+  min-width: 120px;
+}
+.row small,
+.entry small {
+  display: block;
+  color: var(--text-2);
+  font-size: 11px;
+}
+.row:last-child {
+  border: 0;
+}
+.pill {
+  padding: 4px 8px;
+  border-radius: 99px;
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  font-size: 11px;
+}
+.actions {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.notice {
+  padding: 12px;
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  border-radius: 8px;
+}
+.muted {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.stats > div {
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.stats strong {
+  display: block;
+  font-size: 24px;
+  margin-top: 5px;
+}
+.stats small {
+  color: var(--text-2);
+}
+.table {
+  overflow: auto;
+}
+.table table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+  min-width: 600px;
+}
+.table th,
+.table td {
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.table th {
+  font-size: 11px;
+  color: var(--text-2);
+}
+.source,
+.entry,
+.step {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 12px;
+  background: var(--base);
+  overflow-wrap: anywhere;
+}
+.entry {
+  display: grid;
+  gap: 8px;
+}
+.entry .pill {
+  justify-self: start;
+}
+.source summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  max-height: 500px;
+  overflow: auto;
+  margin: 0;
+}
+.step {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.step input {
+  flex: 1;
+  min-width: 120px;
+}
+.panel iframe {
+  width: 100%;
+  min-height: 360px;
+  border: 1px solid var(--border);
+  background: white;
+}
+.panel progress {
+  accent-color: var(--primary-text);
+  max-width: 100%;
+}
+.panel input[type="checkbox"] {
+  min-height: auto;
+  margin-right: 5px;
+}
+.panel button {
+  align-self: flex-start;
+}
+@media (max-width: 850px) {
+  .grid,
+  .stats {
+    grid-template-columns: 1fr;
+  }
+  .page header h2 {
+    font-size: 23px;
+  }
+  .panel {
+    padding: 15px;
+  }
+}
