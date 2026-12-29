@@ -16,7 +16,7 @@ const invalidResponse = { error: { code: 'INVALID_RESPONSE' as const, message: '
 export const api = createApi({
   reducerPath: 'api',
   baseQuery: localBaseQuery,
-  tagTypes: ['Settings','Workspace','Record','Versions','Calendar','Folders'],
+  tagTypes: ['Settings','Workspace','Record','Versions','Calendar','Folders','Jobs','Conversations','Schedules','Uploads'],
   endpoints: builder => ({
     health: builder.query<Health, void>({
       async queryFn(_arg, _api, _extra, baseQuery) {

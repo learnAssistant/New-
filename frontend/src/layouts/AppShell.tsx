@@ -67,7 +67,7 @@ export function AppShell() {
         </div>
       </header>
       {issue ? <div role="alert" className={`${styles.banner} ${statusClass}`}><Icon name={error === 'INVALID_TOKEN' ? 'key' : error === 'TIMEOUT' ? 'clock' : 'wifi'}/><div><strong>{status}.</strong> {issue.message} {error !== 'INVALID_TOKEN' && 'Retrying every 5 seconds.'}</div><button className="button secondary small" disabled={query.isFetching && error !== 'INVALID_TOKEN'} onClick={error === 'INVALID_TOKEN' ? disconnect : retry}>{error === 'INVALID_TOKEN' ? 'Update token' : 'Retry now'}</button></div>
-      : missingKey && <div role="status" className={`${styles.banner} ${styles.warning}`}><Icon name="key"/><div><strong>The LLM key is missing.</strong> Add LLM_API_KEY to your backend's environment file and restart it. Chat will require a key.</div><Link className="button secondary small" to="/settings#connection">How to fix</Link></div>}
+      : missingKey && <div role="status" className={`${styles.banner} ${styles.warning}`}><Icon name="key"/><div><strong>The LLM key is missing.</strong> Add LLM_API_KEY to your backend's environment file and restart it. Local chat works without a key; AI model replies arrive in M5.</div><Link className="button secondary small" to="/settings#connection">How to fix</Link></div>}
       <main id="main-content" className={styles.content} tabIndex={-1}><Outlet/></main>
     </div>
   </div>

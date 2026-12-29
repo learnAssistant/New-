@@ -40,7 +40,7 @@ const failure = (code: ApiError['code'], extra: Partial<ApiError> = {}): { error
 
 export const localBaseQuery: BaseQueryFn<ApiRequest, unknown, ApiError> = async (args, api) => {
   const credentials = getCredentials()
-  const v1Path = /^\/api\/v1\/(?:calendar\/(?:parse-date|events(?:\/[1-9]\d*(?:\/state|\/occurrence)?)?)|files\/folders(?:\/[1-9]\d*\/(?:entries|preview|revoke))?)$/.test(args.path)
+  const v1Path = /^\/api\/v1\/(?:calendar\/(?:parse-date|events(?:\/[1-9]\d*(?:\/state|\/occurrence)?)?)|files\/folders(?:\/[1-9]\d*\/(?:entries|preview|revoke))?|jobs(?:\/pause|\/[1-9]\d*(?:\/action)?)?|chat\/(?:send|conversations(?:\/[1-9]\d*)?)|schedules(?:\/[1-9]\d*\/active)?|uploads(?:\/[1-9]\d*(?:\/(?:action|chunk))?)?)$/.test(args.path)
   if (!credentials || !(v1Path || (/^\/api\/(?:health|settings|workspace\/(?:tasks|notes)(?:\/[1-9]\d*(?:\/state|\/versions(?:\/[1-9]\d*\/restore)?)?)?)$/.test(args.path)))) return failure('INVALID_ADDRESS')
   let url: URL
   try {
@@ -77,12 +77,12 @@ export const localBaseQuery: BaseQueryFn<ApiRequest, unknown, ApiError> = async 
       if (status === 422) return failure('VALIDATION_ERROR', { status, requestId })
       if (status === 404) return failure('NOT_FOUND', { status, requestId })
       if (status === 409) {
-        let problem: {error?: {code?: string; details?: unknown}} = {}
+        let problem: {error?: {code?: string; details?: unknown; message?: string}} = {}
         try { problem = await response.json() } catch (error) { if(controller.signal.aborted) throw error }
         const code = problem?.error?.code
         if(code === 'VERSION_CONFLICT') return failure(code, {status, requestId, details:problem.error?.details})
         if(code === 'IDEMPOTENCY_MISMATCH' || code === 'RECORD_INACTIVE') return failure(code, {status,requestId})
-        return failure(v1Path?'REQUEST_REJECTED':'SETTING_READ_ONLY', { status, requestId })
+        return failure(v1Path?'REQUEST_REJECTED':'SETTING_READ_ONLY', { status, requestId, ...(v1Path && typeof problem.error?.message==='string'?{message:problem.error.message.slice(0,400)}:{}) })
       }
       return failure('SERVER_ERROR', { status, requestId })
     }
