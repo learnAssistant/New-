@@ -19,7 +19,7 @@ Revision 0004 keeps M2's `domain_records` event container and `domain_versions` 
 
 Folder grants are durable rows with ID, path, label, active state and version. A user enters the absolute directory on the backend machine and explicitly gives permission. Revoke disables the grant without deleting files. All later file capabilities must start from a live grant ID and validated relative path; no arbitrary path endpoints.
 
-- File service in `app/services/files.py`: no parent traversal, absolute path, alternate data stream, UNC/network path, symlink, junction/reparse point, special file, selected sensitive names (such as .env and .git), or application-private database/logs/config path. POSIX also rejects multi-linked file previews; the corresponding Windows direct-preview check still needs to be completed. The root itself cannot be a filesystem root or an ancestor of protected app data.
+- File service in `app/services/files.py`: no parent traversal, absolute path, alternate data stream, UNC/network path, symlink, junction/reparse point, special file, selected sensitive names (such as .env and .git), or application-private database/logs/config path. POSIX rejects multi-linked file previews; the M4 branch adds the Windows path and opened-handle hard-link checks. The root itself cannot be a filesystem root or an ancestor of protected app data.
 - POSIX reads and enumeration anchor to directory descriptors with O_NOFOLLOW at each step. Windows path components are checked for reparse points; the preview verifies the opened handle's canonical path before reading. Windows directory enumeration has before/after checks, not a fully race-proof handle-based directory enumeration; test on Windows before making a production security claim.
 - Read-only listing (100 returned entries per page by default, maximum 200), bounded 64 KiB UTF-8 preview for common text extensions. Larger/binary files display unavailable status. Folder grants do not authorize file writes yet; M4 handles validated resumable uploads. Revocation is effective for new requests, not an operation already authorized and in progress.
 
@@ -49,10 +49,10 @@ SQLite triggers append task/event insert/update/delete metadata to `change_event
 
 ## Pre-merge review findings
 
-The current feature branch is a review snapshot, not a production-ready release. All 45 backend and 31 frontend automated tests passed, but these items remain open:
+M3 was published as a review snapshot (45 backend and 31 frontend tests). The following findings are tracked in M4:
 
-- Splitting an already shortened recurring series again can produce occurrences beyond its previous cutoff, duplicating future events. Preserve that cutoff and add a regression test.
-- Windows direct preview requires additional hard-link checks at the opened file handle; directory enumeration is not fully race-proof. Complete these checks and verify on Windows before granting access to sensitive directories.
+- Repeated series splitting was corrected in M4 by preserving the previous exclusive cutoff. A regression test repeats the original failure scenario.
+- M4 adds hard-link checks for Windows both before opening and via the opened handle. Directory enumeration is still not fully race-proof. Native Windows verification remains pending before granting access to sensitive directories.
 - Full desktop/narrow-screen browser visual QA and testing on the target Python 3.12.10/Windows machine remain pending. The original seed corpus was not supplied; tests use synthetic data.
 
 ## Learning checklist

@@ -20,7 +20,7 @@ A local-only personal assistant with a Python FastAPI backend, SQLite persistenc
 - Duplicate-safe writes with request keys; unsaved drafts and outstanding requests retained within the current browser tab.
 - Alembic migrations upgrade existing M1 SQLite databases without replacing settings.
 
-Connection, settings, tasks, notes, calendar and files are functional. Remaining navigation entries are future milestones; no fabricated live data.
+Connection, settings, tasks, notes, calendar, files, local chat and jobs are functional. Remaining navigation entries are future milestones; no fabricated live data.
 
 ## M3: calendar, files and versioned API
 
@@ -30,9 +30,18 @@ Connection, settings, tasks, notes, calendar and files are functional. Remaining
 - Versioned local API under /api/v1; older M1/M2 URLs keep working. Local interactive explorer at http://127.0.0.1:8000/docs.
 - Rate/body limits, idempotent writes, durable task/event change feed, request observability.
 
+## M4: streaming chat, background jobs, schedules and uploads
+
+- Persistent, prioritized job queue with pause, cancel, retry, dead list, startup recovery and bounded concurrency.
+- Real local workspace briefings and Unicode-safe chat history; authenticated WebSocket sends persisted cumulative snapshots, so Stop, Continue and reconnect do not duplicate text. No LLM is called until M5.
+- Reminder and daily briefing schedules with IANA zones, recurrence and visible late/merge/drop policies.
+- Resumable document staging up to 250 MiB with 512 KiB checksummed chunks, incremental file hashing, pause/resume/reselect/cancel and validation jobs. No execution, extraction, external storage or indexing yet.
+- M3 repeated series split regression fixed; Windows direct preview verifies hard-link count at its opened handle. Windows-native filesystem QA remains necessary.
+- Alembic revision 0005 adds queue, schedule and staged upload tables. Run exactly one backend per persistent database; an OS-level lock prevents competing workers.
+
 ## Backend/agent assignment alignment
 
-Backend M1/M2 now also include config-file/CLI precedence, local run observability, persistent calendar/chat/workflow/memory data foundations, full-text search, task history, and a dry-run-first retention policy. See the [backend M1/M2 guide](docs/backend-m1-m2.md) and the [integrated M1–M10 milestone map](docs/parallel-milestones.md). Calendar recurrence and read-only file services are now implemented in M3; jobs, LLM and agents will be implemented in the corresponding later milestones; the domain tables do not imply those features are live.
+Backend M1/M2 now also include config-file/CLI precedence, local run observability, persistent calendar/chat/workflow/memory data foundations, full-text search, task history, and a dry-run-first retention policy. See the [backend M1/M2 guide](docs/backend-m1-m2.md) and the [integrated M1–M10 milestone map](docs/parallel-milestones.md). Calendar recurrence and read-only file services are implemented in M3; persistent jobs, local streaming, scheduling and staged uploads are implemented in M4. LLM gateway and agents are later milestones; the domain tables do not imply those features are live.
 
 ## Prerequisites
 
@@ -66,7 +75,7 @@ npm ci
 npm run dev
 ```
 
-Open **http://localhost:5173** (do not change localhost to 127.0.0.1 for the frontend unless you also change FRONTEND_ORIGIN). Enter backend address `http://127.0.0.1:8000`, paste the token, and Connect. Settings opens. The LLM key warning is expected until LLM_API_KEY is configured; no external model requests are made in M1 or M2.
+Open **http://localhost:5173** (do not change localhost to 127.0.0.1 for the frontend unless you also change FRONTEND_ORIGIN). Enter backend address `http://127.0.0.1:8000`, paste the token, and Connect. Settings opens. The LLM key warning is expected until LLM_API_KEY is configured; no external model requests are made in M1–M4. The M4 local chat works without a key.
 
 If the backend port is busy, stop the other process or edit PORT in backend/.env, restart the backend, and enter the new port in Connect. If you have a different frontend origin, configure FRONTEND_ORIGIN in backend/.env and restart. Browser access is local only.
 
@@ -128,6 +137,8 @@ Preview uses the same approved local frontend origin. Stop the dev server first.
 
 ## Documentation
 
+- [M4 architecture and API](docs/m4-architecture.md)
+- [M4 manual testing and evaluator walkthrough](docs/m4-testing.md)
 - [M3 architecture and v1 API](docs/m3-architecture.md)
 - [M3 testing and evaluator walkthrough](docs/m3-testing.md)
 
@@ -137,4 +148,4 @@ Preview uses the same approved local frontend origin. Stop the dev server first.
 - [M2 architecture, API and learning guide](docs/m2-architecture.md)
 - [M2 manual testing and evaluator walkthrough](docs/m2-testing.md)
 
-M2 uses an Alembic migration chain; existing unversioned M1 installations are stamped at revision 0001 before applying revision 0002 and subsequent revisions (current head 0004). Background jobs, briefing execution and LLM calls are not implemented yet. The configured timeout governs ordinary browser API calls; connection tests use an independent eight-second ceiling. A timeout/cancel stops waiting for the response, not an already committed server operation.
+M2 uses an Alembic migration chain; existing unversioned M1 installations are stamped at revision 0001 before applying revision 0002 and subsequent revisions (current head 0005). Background jobs and local briefing execution are implemented; LLM calls are not implemented yet. The configured timeout governs ordinary browser API calls; connection tests use an independent eight-second ceiling. A timeout/cancel stops waiting for an ordinary HTTP response, not an already committed server operation. The M4 Stop/Cancel controls explicitly update job state. Reinstall requirements and run npm ci after switching to M4.
