@@ -20,7 +20,7 @@ A local-only personal assistant with a Python FastAPI backend, SQLite persistenc
 - Duplicate-safe writes with request keys; unsaved drafts and outstanding requests retained within the current browser tab.
 - Alembic migrations upgrade existing M1 SQLite databases without replacing settings.
 
-Connection, settings, tasks, notes, calendar, files, local chat and jobs are functional. Remaining navigation entries are future milestones; no fabricated live data.
+Connection, settings, tasks, notes, calendar, files, local chat and jobs are functional; this branch adds M5–M10 integrated capabilities. See [completion guide and remaining gaps](docs/completion-guide.md).
 
 ## M3: calendar, files and versioned API
 
@@ -33,15 +33,30 @@ Connection, settings, tasks, notes, calendar, files, local chat and jobs are fun
 ## M4: streaming chat, background jobs, schedules and uploads
 
 - Persistent, prioritized job queue with pause, cancel, retry, dead list, startup recovery and bounded concurrency.
-- Real local workspace briefings and Unicode-safe chat history; authenticated WebSocket sends persisted cumulative snapshots, so Stop, Continue and reconnect do not duplicate text. No LLM is called until M5.
+- Real local workspace briefings and Unicode-safe chat history; authenticated WebSocket sends persisted cumulative snapshots, so Stop, Continue and reconnect do not duplicate text. Local briefing does not call an LLM; model assistants use the explicit M5 provider selection.
 - Reminder and daily briefing schedules with IANA zones, recurrence and visible late/merge/drop policies.
-- Resumable document staging up to 250 MiB with 512 KiB checksummed chunks, incremental file hashing, pause/resume/reselect/cancel and validation jobs. No execution, extraction, external storage or indexing yet.
+- Resumable document staging up to 250 MiB with 512 KiB checksummed chunks, incremental file hashing, pause/resume/reselect/cancel and validation jobs. Staging is separate from local folder indexing. No execution or external storage.
 - M3 repeated series split regression fixed; Windows direct preview verifies hard-link count at its opened handle. Windows-native filesystem QA remains necessary.
 - Alembic revision 0005 adds queue, schedule and staged upload tables. Run exactly one backend per persistent database; an OS-level lock prevents competing workers.
 
 ## Backend/agent assignment alignment
 
-Backend M1/M2 now also include config-file/CLI precedence, local run observability, persistent calendar/chat/workflow/memory data foundations, full-text search, task history, and a dry-run-first retention policy. See the [backend M1/M2 guide](docs/backend-m1-m2.md) and the [integrated M1–M10 milestone map](docs/parallel-milestones.md). Calendar recurrence and read-only file services are implemented in M3; persistent jobs, local streaming, scheduling and staged uploads are implemented in M4. LLM gateway and agents are later milestones; the domain tables do not imply those features are live.
+Backend M1/M2 now also include config-file/CLI precedence, local run observability, persistent calendar/chat/workflow/memory data foundations, full-text search, task history, and a dry-run-first retention policy. See the [backend M1/M2 guide](docs/backend-m1-m2.md) and the [integrated M1–M10 milestone map](docs/parallel-milestones.md). Calendar recurrence and read-only file services are implemented in M3; persistent jobs, local streaming, scheduling and staged uploads are implemented in M4. Model gateway and assistant runs are available in the integrated completion branch; the completion guide distinguishes implementation from remaining assignment gaps.
+
+## M5–M10 integrated capabilities
+
+- Configurable OpenAI/Gemini model catalog, retry/fallback gateway, assistant chat and exact usage ledger.
+- Permission-checked, incremental local text indexing and evidence retrieval, retrieval evaluation.
+- Queued meeting summaries, sandboxed presentations, email drafts, replay comparison and sourced memory.
+- Task/calendar proposals, rules, dry-run, audit verification and primary database data controls.
+- Versioned bounded workflow builder, simulation, approval gates and routing corrections.
+- Production frontend served by FastAPI, one-command setup scripts and CI.
+
+Read [completion guide](docs/completion-guide.md) for an evaluator walkthrough and specific remaining gaps against the full brief. Live LLM credentials are required only for model calls; tests are offline.
+
+## One-command production launch
+
+Run `./start-lumi.sh` (Linux/macOS) or `powershell -ExecutionPolicy Bypass -File .\start-lumi.ps1` (Windows) from the project root. Open **http://127.0.0.1:8000** and connect using the private token from backend/.env.
 
 ## Prerequisites
 
@@ -148,4 +163,4 @@ Preview uses the same approved local frontend origin. Stop the dev server first.
 - [M2 architecture, API and learning guide](docs/m2-architecture.md)
 - [M2 manual testing and evaluator walkthrough](docs/m2-testing.md)
 
-M2 uses an Alembic migration chain; existing unversioned M1 installations are stamped at revision 0001 before applying revision 0002 and subsequent revisions (current head 0005). Background jobs and local briefing execution are implemented; LLM calls are not implemented yet. The configured timeout governs ordinary browser API calls; connection tests use an independent eight-second ceiling. A timeout/cancel stops waiting for an ordinary HTTP response, not an already committed server operation. The M4 Stop/Cancel controls explicitly update job state. Reinstall requirements and run npm ci after switching to M4.
+M2 uses an Alembic migration chain; existing unversioned M1 installations are stamped at revision 0001 before applying revision 0002 and subsequent revisions (current head 0006). Background jobs, offline briefing and opt-in model calls are implemented. The configured timeout governs ordinary browser API calls; connection tests use an independent eight-second ceiling. A timeout/cancel stops waiting for an ordinary HTTP response, not an already committed server operation. The M4 Stop/Cancel controls explicitly update job state. Reinstall requirements and run npm ci after switching to M4.

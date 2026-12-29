@@ -4,9 +4,12 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.api.local_docs import add_local_docs
+from app.api.routes.assistant import router as assistant_router
 from app.api.routes.calendar import router as calendar_router
 from app.api.routes.changes import router as changes_router
 from app.api.routes.files import router as files_router
@@ -15,7 +18,7 @@ from app.api.routes.search import router as search_router
 from app.api.routes.stream import router as stream_router
 from app.api.routes.system import router
 from app.api.routes.workspace import router as workspace_router
-from app.core.config import Settings, get_settings
+from app.core.config import BASE_DIR, Settings, get_settings
 from app.core.exception_handlers import register_exception_handlers
 from app.core.observability import Observability
 from app.core.queue_lock import queue_lock
@@ -54,6 +57,7 @@ def create_app(config: Settings | None = None) -> FastAPI:
                     application.state.session_factory,
                     application.state.active_jobs,
                     application.state.observability,
+                    config,
                 )
                 worker.start()
                 application.state.worker = worker
@@ -81,8 +85,27 @@ def create_app(config: Settings | None = None) -> FastAPI:
     for existing in (router, workspace_router, search_router):
         application.include_router(existing, prefix="/api", include_in_schema=False)
         application.include_router(existing, prefix="/api/v1")
-    for new in (calendar_router, files_router, changes_router, jobs_router, stream_router):
+    for new in (
+        calendar_router,
+        files_router,
+        changes_router,
+        jobs_router,
+        stream_router,
+        assistant_router,
+    ):
         application.include_router(new, prefix="/api/v1")
+    dist = BASE_DIR.parent / "frontend" / "dist"
+    if (dist / "index.html").is_file():
+        application.mount("/assets", StaticFiles(directory=dist / "assets"), name="frontend-assets")
+
+        @application.get("/{page:path}", include_in_schema=False)
+        def frontend(page: str):
+            from fastapi import HTTPException
+
+            if page.startswith(("api/", "assets/")):
+                raise HTTPException(status_code=404)
+            return FileResponse(dist / "index.html")
+
     application.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
     application.add_middleware(
         RequestLimitsMiddleware, rate=config.api_rate_limit, body_bytes=config.api_max_body_bytes

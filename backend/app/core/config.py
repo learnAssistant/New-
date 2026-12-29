@@ -22,7 +22,10 @@ class Settings(BaseSettings):
     api_max_body_bytes: int = Field(1048576, ge=1024, le=16777216)
     retention_days: int = Field(30, ge=1, le=3650)
     api_token: SecretStr
+    llm_provider: Literal["openai", "gemini"] = "openai"
     llm_api_key: SecretStr = SecretStr("")
+    openai_api_key: SecretStr = SecretStr("")
+    gemini_api_key: SecretStr = SecretStr("")
     frontend_origin: str = "http://localhost:5173"
     request_timeout: int | None = Field(None, ge=1, le=120)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] | None = None

@@ -7,13 +7,13 @@ The backend/agent and UI assignments have matching milestone numbers. They are *
 | M1 | Config precedence, runtime settings, metadata-only observability, reproducible startup | Connection, status, shell, settings | Implemented |
 | M2 | Durable records for tasks, notes, events, conversations/messages, workflows, memory; version history, FTS, retention | Tasks, notes, history, conflicts, pagination, virtualization | Implemented data foundation and task/note screens |
 | M3 | Calendar/files services, recurrence + DST, workspace boundary, API versioning, hooks, limits, interactive local API docs | Calendar, files, boundary-aware operations | Pushed on M3 branch; inherited by M4 with review fixes |
-| M4 | Persistent SQLite jobs, retries, concurrency limiter, stream/WebSocket progress, uploads and scheduling | Streaming, jobs, upload management | Implemented on M4 feature branch; pending merge |
-| M5 | LangChain/LangGraph LLM gateway, BYOK, model registry, retry/fallback, costs, first agents | Chat, model selection, cost and error states | Planned |
-| M6 | Local document ingestion, hybrid retrieval, reranking, citations, access filtering | Knowledge/index management and source-backed answers | Planned |
-| M7 | LangGraph assistants, durable runs, checkpoints, memory provenance, reviews | Assistant runs, progress, compare/resume, memory | Planned |
-| M8 | Rule engine, approvals, dry run, tamper-evident audit, privacy/redaction, verified deletion | Safety, approvals, audit, privacy controls | Planned |
-| M9 | Routing/multi-agent coordination, workflow DSL, restricted local tools/MCP, triggers | Single entry point and workflow builder | Planned |
-| M10 | Monitoring/evaluation, cost forecasts, fault injection, security review, packaging and automated checks | Quality, accessibility, release/installation UX | Planned |
+| M4 | Persistent SQLite jobs, retries, concurrency limiter, stream/WebSocket progress, uploads and scheduling | Streaming, jobs, upload management | Merged in main |
+| M5 | LangChain/LangGraph LLM gateway, BYOK, model registry, retry/fallback, costs, first agents | Chat, model selection, cost and error states | Integrated core; see completion guide for remaining gaps |
+| M6 | Local document ingestion, hybrid retrieval, reranking, citations, access filtering | Knowledge/index management and source-backed answers | Integrated core; see completion guide for remaining gaps |
+| M7 | LangGraph assistants, durable runs, checkpoints, memory provenance, reviews | Assistant runs, progress, compare/resume, memory | Integrated core; see completion guide for remaining gaps |
+| M8 | Rule engine, approvals, dry run, tamper-evident audit, privacy/redaction, verified deletion | Safety, approvals, audit, privacy controls | Integrated core; see completion guide for remaining gaps |
+| M9 | Routing/multi-agent coordination, workflow DSL, restricted local tools/MCP, triggers | Single entry point and workflow builder | Integrated core; see completion guide for remaining gaps |
+| M10 | Monitoring/evaluation, cost forecasts, fault injection, security review, packaging and automated checks | Quality, accessibility, release/installation UX | Integrated core; see completion guide for remaining gaps |
 
 ## Development routine for every milestone
 

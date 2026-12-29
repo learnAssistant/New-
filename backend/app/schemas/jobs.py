@@ -25,6 +25,8 @@ class QueuePause(Input):
 class ChatInput(Input):
     text: str = Field(min_length=1, max_length=50000)
     conversation_id: int | None = Field(None, ge=1)
+    assistant: str = Field("local", max_length=80)
+    model: str = Field("", max_length=100)
 
 
 class ScheduleInput(Input):
@@ -65,8 +67,10 @@ class PauseResult(BaseModel):
 
 
 class JobView(BaseModel):
+    assistant: str = "local"
+    route_reason: str | None = None
     id: int
-    kind: Literal["briefing", "reminder", "chat", "validate_upload"]
+    kind: Literal["briefing", "reminder", "chat", "validate_upload", "index", "assistant_run"]
     title: str
     priority: Priority
     state: Literal["queued", "running", "retry_wait", "succeeded", "cancelled", "dead"]
